@@ -1,2 +1,95 @@
 # Friday13thRecomp
 A native Windows port of Friday the 13th (USA) for the NES, made by static recompilation with NESRecomp. No game ROM is included.
+
+# Friday the 13th Recomp
+
+A native Windows port of Friday the 13th (USA) for the NES, made by static
+recompilation with [NESRecomp](https://github.com/mstan/nesrecomp). No game
+ROM is included. The cartridge's 6502 code is translated to C and compiled to
+native code; the PPU, APU and CNROM mapper come from the NESRecomp engine.
+
+**No game files are included.** You need your own cartridge dump. Piracy is
+not supported. Supports 2 players, SDL2 controllers (Xbox, DualSense, Switch
+Pro), save states, rewind and fast-forward.
+
+## What you need
+
+- Windows 10 or 11, x64.
+- Your own `Friday the 13th (USA).nes` with its 16-byte iNES/NES 2.0 header:
+  - 65,552 bytes
+  - file CRC32 `DF4D7414`
+  - payload (after the header) CRC32 `BEB15855`, SHA-256 `7e94b4fe8c33439779bb653d007ba4678dd589636ffbc87d1535629578a64d5e`
+  - mapper 3 (CNROM), 32 KiB PRG, 32 KiB CHR ROM, vertical mirroring, no battery
+- A controller is optional: Xbox, DualSense and Switch Pro pads work through
+  SDL2's built-in mappings. Two players are supported.
+
+## Install
+
+- **RecompLauncher:** find *Friday the 13th Recomp*, install it, and point it
+  to your `.nes` file at setup. Press Play. The game's own launcher window
+  opens with your ROM already selected; press Play there too.
+- **By hand:** download `Friday13thRecomp-v1.0.0-Windows-x64.zip` from
+  Releases, unzip it anywhere, and run `Friday13thRecomp.exe`. Pick your ROM
+  in the launcher window; the path is remembered in `config.ini`.
+
+## What it does
+
+- **Recompiled game code:** 100% native execution on the tested routes (see
+  `docs/VALIDATION.md`). Code that was not reached by the test routes runs in
+  the engine's interpreter and gives the same result.
+- **Up to 4K at 60 fps:** the NES runs at 60.0988 frames per second. Borderless
+  fullscreen uses the desktop resolution, for example 3840x2160 on a 4K
+  display, with VSync on. The 4:3 picture stays centered with black side bars.
+- **NVIDIA and AMD:** output uses SDL2's hardware renderer (Direct3D on
+  Windows). There are no vendor-specific features and no DLSS/FSR needed.
+- **Controllers:** SDL2 GameController handles Xbox (XInput), DualSense and
+  Switch Pro pads. Defaults: A = A, X = B, Back = Select, Start = Start,
+  D-pad and left stick move. Player 1 uses the keyboard and the first pad
+  that is connected; Player 2 uses the next pad. Keyboard defaults: Z = A,
+  X = B, Backslash = Select, Enter = Start, arrow keys move. Remap every
+  button on the Controls page. Pads can be plugged in and removed while the
+  game runs.
+- **Settings:** Display mode (Windowed / Borderless / Exclusive), Window size
+  2x-8x, Integer scaling, Picture filter (Sharp bilinear / Nearest / Linear),
+  VSync. Change them on the RecompLauncher game page, in the game's launcher
+  window, or in the in-game menu (Escape or RB).
+- **Engine extras:** in-game menu, save states (F7 browser, F8 rewind, F9 load),
+  F11 fullscreen, F12 screenshot, hold Tab to fast-forward.
+
+## Build from source
+
+You need Git, CMake 3.20+, Python 3.11+, MSYS2 UCRT64 (gcc, g++, ninja and
+SDL2) or Visual Studio 2022, and your own ROM.
+
+```
+
+`tools\package.ps1` checks the ROM, builds the optimized release profile and
+writes `release\Friday13thRecomp-v1.0.0-Windows-x64.zip` with no ROM inside.
+
+Add `-DF13_HEADLESS=ON` to the CMake arguments for the headless test host.
+Generated code stays in the build folder and is never committed.
+
+## Credits
+
+- [NESRecomp](https://github.com/mstan/nesrecomp) by mstan and contributors.
+- [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui) by
+  RetroPortingToolKit.
+- [MLCJR/friday13-nes](https://github.com/MLCJR/friday13-nes) technical
+  reference (RAM map, CHR map, game flow) was used as reference only. No
+  content from it or from the game is included.
+- SDL2, Dear ImGui and the bundled fonts keep their own licenses (in
+  `licenses/` in the zip).
+
+## Legal notice
+
+- This repository and its releases contain no ROMs and no game code, graphics,
+  sound or other copyrighted data from Friday the 13th. The program only runs
+  with a cartridge dump supplied by the player.
+- Piracy is not supported. Use only a dump you made from a cartridge you own,
+  or one you obtained legally. Do not ask for ROMs or links to ROMs.
+- Friday the 13th is a trademark of its rights holders (Atlus / LJN). NES and
+  Nintendo Entertainment System are trademarks of Nintendo. This is an
+  unofficial fan project, not affiliated with, endorsed or sponsored by any
+  rights holder.
+- This is a noncommercial project, provided "as is", without warranty of any
+  kind; see `LICENSE`.
