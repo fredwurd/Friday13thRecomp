@@ -1,5 +1,5 @@
 # Build the release profile and package a player zip for Windows x64 (no ROM inside).
-# Usage: tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.0.0
+# Usage: tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.0.1
 param(
     [Parameter(Mandatory)][string]$Rom,
     [Parameter(Mandatory)][string]$Version,
@@ -33,6 +33,7 @@ if (-not (Test-Path -LiteralPath $sdl2Dir)) {
 }
 $cmakeArgs = @(
     "-DSDL2_DIR=$($sdl2Dir -replace '\\', '/')",
+    "-DNESRECOMP_GAME_VERSION:STRING=$Version",
     '-DNESRECOMP_BUILD_INPUT_PATHS=OFF',
     '-DNESRECOMP_NET_ICE=ON'
 )

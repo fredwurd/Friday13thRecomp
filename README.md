@@ -27,7 +27,7 @@ supported.
 - **RecompLauncher:** find *Friday the 13th Recomp*, install it, and point it
   to your `.nes` file at setup. Press Play. The game's own launcher window
   opens with your ROM already selected; press Play there too.
-- **By hand:** download `Friday13thRecomp-v1.0.0-Windows-x64.zip` from
+- **By hand:** download `Friday13thRecomp-v1.0.1-Windows-x64.zip` from
   Releases, unzip it anywhere, and run `Friday13thRecomp.exe`. Pick your ROM
   in the launcher window; the path is remembered in `config.ini`.
 
@@ -68,11 +68,11 @@ You need Git, CMake 3.20+, Python 3.11+, MSYS2 UCRT64 (gcc, g++, ninja and
 SDL2) or Visual Studio 2022, and your own ROM.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.0.0
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.0.1
 ```
 
 `tools\package.ps1` checks the ROM, builds the optimized release profile and
-writes `release\Friday13thRecomp-v1.0.0-Windows-x64.zip` with no ROM inside.
+writes `release\Friday13thRecomp-v1.0.1-Windows-x64.zip` with no ROM inside.
 Add `-DF13_HEADLESS=ON` to the CMake arguments for the headless test host.
 Generated code stays in the build folder and is never committed.
 

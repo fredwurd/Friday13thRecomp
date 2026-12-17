@@ -156,13 +156,14 @@ for testing; release packages refuse it).
 
 ## Release package
 
-`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.0.0`
-rebuilt `release/Friday13thRecomp-v1.0.0-Windows-x64.zip` with 51 entries.
+`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.0.1`
+built `release/Friday13thRecomp-v1.0.1-Windows-x64.zip` with 51 entries.
 The zip contains no `.nes` file, generated C, saves, logs, `config.ini` or PDB.
 Its `README.md`, `docs/VALIDATION.md` and `recomplauncher.json` match the
-repository files. The extracted release ran the built-in launcher with the
-ROM and showed "ROM verified", "Friday the 13th (USA).nes", one PLAYER 1
-panel, Keyboard connected, the Skip launcher on boot box and the PLAY button.
+repository files. The extracted release reports version 1.0.1. It ran the
+built-in launcher with the ROM and showed "ROM verified", "Friday the 13th
+(USA).nes", one PLAYER 1 panel, Keyboard connected, the Skip launcher on boot
+box and the PLAY button.
 
 ## Not verified
 
