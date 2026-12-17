@@ -30,7 +30,7 @@ nesrecomp_add_cycle_game(Friday13thRecomp
     ROM "${NESRECOMP_ROM}"
     GAME_CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/game.toml"
     GAME_ID "friday-the-13th-usa"
-    PLAYERS 2
+    PLAYERS 1
     REGION NTSC
     ${F13_SEED_ARGS}
     ${F13_EXTRA_ARGS})

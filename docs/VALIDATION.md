@@ -22,17 +22,92 @@ Build: `build_headless` (quick profile, MinGW, `F13_HEADLESS=ON`).
 
 | Route | Frames | What it covers | Native cycles |
 |---|---:|---|---:|
-| boot | 600 | boot, title screen | 97.7% (before seeds) |
+| boot | 600 | boot, title screen | 100.0% |
 | route_a | 1,200 | title, copyright, map, counselor select, cabin text | 100.0% |
 | route_b | 3,000 | title, map, field, path, cabin interior, action menu, banter | 100.0% |
 | route_c | 4,000 | title, map, Mark, field, cabin, action menu, forest path, fireplace | 100.0% |
 | route_d | 24,000 | long loop: field, cabins, action menu, map | 100.0% |
+| route_e | 2,909 from checkpoint | cabin 6 counselor CHANGE, lake/boat, lake cabin menu, area 0 screen 10, P2 inputs | 100.0% |
+| route_f | 3,797 from checkpoint | area 5, building 20, room path 1->5->6, Jason fight to 7 hits, P2 inputs | 100.0% |
+| route_p2 | 1,500 | P2-only START at frames 300 and 400; stays in attract mode | 100.0% |
 
-After the first seed pass, `cyc_seeds.txt` holds 4,471 lines (addresses only).
-All routes above then report 0 interpreted ROM cycles, 0 interpreted RAM
-cycles and 0 captured RAM code. The recompiler log reports 838 instructions
-from static discovery before seeds; the seeded build compiles the rest of the
-code reached by the routes.
+The checkpoint is `base.state` at frame 1168 (area 0, screen 2, camera 1,1,
+x=128, y=207, HP 32, counselor 0). route_e ends at headless frame 4,076 (QA
+frame 4,077) and route_f ends at headless frame 4,964 (QA frame 4,965).
+route_e and route_f run after the checkpoint; their frame counts are the
+checkpoint-relative frames.
+
+The routes were recorded against the QA host (`build_qa`) and verified in
+`build_headless`. After the longer routes, `cyc_seeds.txt` holds 4,989 lines:
+two header comments and 4,987 seed addresses (up from 4,471 lines / 4,469
+addresses). `--miss-log` found 518 new addresses on route_e (200) and
+route_f (318). After rebuilding with the new seeds, boot, routes a-f and
+route_p2 were re-run with `--miss-log` and `--capture-log`. All report
+100.0% native completed picture frames, 0 interpreted ROM cycles, 0
+interpreted RAM cycles, 0 captured RAM code and 0 missed addresses. The
+release executable (`build_release`) also ran route_e, route_f and route_p2
+with the same end states and 100.0% native cycles. The recompiler log reports
+838 instructions from static discovery before seeds; the seeded build
+compiles the rest of the code reached by the routes.
+
+### Frame alignment with saved-state runs
+
+With `--load-state base.state`, headless memory frame 1168 equals the QA
+state after one step (QA frame 1169). Input on line `1168` changes headless
+memory frame 1168, so a route recorded against the QA frame counter must have
+every input line shifted down by one frame for headless. The route files use
+the shifted (headless) frames. With the unshifted route_f, the headless
+replay diverged early (HP 30 vs 32 at frame 1467, target room 2 vs 6) and the
+fight did not happen. With the shifted route, the headless replay matches
+QA: route_e ends with HP 26, counselor 5, other 255, area 0 screen 10;
+route_f ends in building 20, room 6, with 7 hits, `$05B1`=7, Jason HP bar
+`$051C`=31 and HP 28.
+
+### route_e: cabin 6 CHANGE, lake/boat, lake cabin
+
+Starts at `base.state`. LEFT 740 reaches the cabin 6 door (frame 1913, area
+0 screen 2, x=111, y=207, HP 30), and UP enters building 6 room 20. SELECT
+and A operate the CHANGE menu; by frame 2053 counselor `$0507`=5,
+other-counselor byte `$05A6`=0 and HP is 32. DOWN 60 and UP 60 leave the
+cabin (frame 2190, area 0 screen 5, x=96, y=176, building 6 room 19); DOWN
+12 reaches x=128, y=207 (frame 2203). RIGHT 160 and UP enter the lake path
+(area 4 screen 5; by frame 2462 x=128, y=207 and `$0420`=9). LEFT 513
+reaches the dock (frame 3101, camera 2,1, x=111, y=207, `$0420`=9), and UP
+enters the lake cabin (building 11, room 20 at frame 3113). SELECT, DOWN, A,
+UP, A, B tests the lake cabin menu; frame 3297 has `$05A6`=255, x=96, y=176
+and no counselor change. DOWN 60 and repeated UP moves leave the lake cabin
+(building 11, room 19 at frame 3367; area 4 screen 10 at frame 3472), then
+RIGHT 540 and UP reach area 0 screen 10 (frame 4076): HP 26, counselor 5,
+other 255. P2 inputs on this route: SELECT (frame 1986), START (2982), A
+(3011), B (3193).
+
+### route_f: area 5, building 20, Jason fight
+
+Starts at `base.state`. LEFT 240 and DOWN 12 enter area 5 screen 2 (frame
+1466: x=128, y=207). A second LEFT 240 and a wait at the building 20 door
+reach timer `$0511`=20 at frame 2282 (HP 28). UP enters building 20 (frame
+2335, room 1, target `$05AB`=6), and the route navigates rooms 1 -> 5 -> 6
+(frame 2454, room 6). The fight loop waits for the player's state and Jason's
+state, then
+holds DOWN+LEFT for 8 frames or presses B for 1 frame. It lands 7 hits at
+frames 2750, 2960, 3336, 3728, 4120 (5th hit, `$051C` drops 32 -> 31), 4512
+and 4904, with HP unchanged at 28. P2 inputs: START (frame 1713) and A
+(2306). End (frame 4964): building 20, room 6, `$05B1`=7, `$051C`=31, HP 28.
+
+### 2-player test
+
+The ROM is single-player only. The second pad is read into RAM `$2E` (raw
+bits: A=0x01, B=0x02, Select=0x04, Start=0x08, Up=0x10, Down=0x20, Left=0x40,
+Right=0x80), and its value changes with P2 input, but the game logic ignores
+it. In route_e and route_f above the P2 presses wrote `$2E`=0x04, 0x08, 0x01
+and 0x02 and changed no game state. In a separate boot test (`route_p2`),
+P2 START at frames 300 and 400 set `$2E`=0x08 at frame 305, but at frame
+1499 the game was still in attract mode (`$0505`=0, `$050A`=0, x=160,
+y=128). With P1 START (route_b) at frame 1499 the game is in gameplay
+(`$0505`=0x20, `$050A`=7). The README and the CMake metadata now say
+single-player (`PLAYERS 1`).
+
+## Wrong ROM and audio checks
 
 Wrong ROM: a 10-byte fake file exits with code 2 ("cannot load selected ROM").
 A copy of the ROM with one PRG byte changed exits with code 2 ("PRG ROM does
@@ -73,11 +148,21 @@ for testing; release packages refuse it).
   for it maps a:b0, b:b1, x:b2, y:b3, back:b4, start:b6, dpad:b11-b14.
 - Built-in launcher window (recomp-ui): captured with the engine's scripted
   launcher mode (`LNG_SCRIPT`, hidden window). It shows "Friday the 13th",
-  "ROM verified", the file name, Player 1 / Player 2 tabs, Keyboard
-  connected, the Skip launcher on boot box and the Play button.
+  "ROM verified", the file name, one PLAYER 1 panel (no Player 2 panel),
+  Keyboard connected, the Skip launcher on boot box and the Play button.
 - DPI: before `f13_host.c` was added, the game window rendered at 2560x1440
   (Windows 150% scaling) and Windows stretched it. With the per-monitor DPI
   hints in `f13_host.c` the drawable is 3840x2160.
+
+## Release package
+
+`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.0.0`
+rebuilt `release/Friday13thRecomp-v1.0.0-Windows-x64.zip` with 51 entries.
+The zip contains no `.nes` file, generated C, saves, logs, `config.ini` or PDB.
+Its `README.md`, `docs/VALIDATION.md` and `recomplauncher.json` match the
+repository files. The extracted release ran the built-in launcher with the
+ROM and showed "ROM verified", "Friday the 13th (USA).nes", one PLAYER 1
+panel, Keyboard connected, the Skip launcher on boot box and the PLAY button.
 
 ## Not verified
 
@@ -92,8 +177,12 @@ for testing; release packages refuse it).
   RecompLauncher is 0.95 Beta 2, whose Settings page has no Developers section
   (the developer guide describes a newer version), so the local build was not
   added and the Developer tab check was not run.
-- Full playthrough: lake/boat, Jason fights, other counselors' late-game
-  scenes and 2-player mode were not reached by the automated routes. Code not
-  in `cyc_seeds.txt` runs in the engine's interpreter; add addresses from
-  `--miss-log` to `cyc_seeds.txt` to compile them natively.
+- Full playthrough: the routes cover one counselor change, one lake/boat trip
+  and lake cabin, and one Jason fight to 7 hits. The ending, a complete 3-day
+  playthrough, later scenes for the other counselors, all cabins and rooms,
+  and defeating Jason to the end were not reached. Code not in
+  `cyc_seeds.txt` runs in the engine's interpreter and gives the same result;
+  add addresses from `--miss-log` to `cyc_seeds.txt` to compile them natively.
+- 2-player mode: the USA ROM has no 2-player mode; Player 2 input is ignored.
+  No cooperative or versus mode exists to test.
 - Linux and macOS builds were not made.

@@ -1,12 +1,14 @@
 # Friday the 13th Recomp
 
-A native Windows port of **Friday the 13th (USA)** for the NES, made by static
+A native Windows port of Friday the 13th (USA) for the NES, made by static
 recompilation with [NESRecomp](https://github.com/mstan/nesrecomp). The
 cartridge's 6502 code is translated to C and compiled to native code; the PPU,
 APU and CNROM mapper come from the NESRecomp engine.
 
 **No game files are included.** You need your own cartridge dump. Piracy is
-not supported.
+not supported. The original game is single-player only. SDL2 controllers
+(Xbox, DualSense, Switch Pro), save states, rewind and fast-forward are
+supported.
 
 ## What you need
 
@@ -17,7 +19,8 @@ not supported.
   - payload (after the header) CRC32 `BEB15855`, SHA-256 `7e94b4fe8c33439779bb653d007ba4678dd589636ffbc87d1535629578a64d5e`
   - mapper 3 (CNROM), 32 KiB PRG, 32 KiB CHR ROM, vertical mirroring, no battery
 - A controller is optional: Xbox, DualSense and Switch Pro pads work through
-  SDL2's built-in mappings. Two players are supported.
+  SDL2's built-in mappings. The game is single-player: Player 1 uses the
+  keyboard and the first pad that is connected; extra pads are ignored.
 
 ## Install
 
@@ -40,11 +43,11 @@ not supported.
   Windows). There are no vendor-specific features and no DLSS/FSR needed.
 - **Controllers:** SDL2 GameController handles Xbox (XInput), DualSense and
   Switch Pro pads. Defaults: A = A, X = B, Back = Select, Start = Start,
-  D-pad and left stick move. Player 1 uses the keyboard and the first pad
-  that is connected; Player 2 uses the next pad. Keyboard defaults: Z = A,
-  X = B, Backslash = Select, Enter = Start, arrow keys move. Remap every
-  button on the Controls page. Pads can be plugged in and removed while the
-  game runs.
+  D-pad and left stick move. The game is single-player: Player 1 uses the
+  keyboard and the first pad that is connected; a second pad is ignored. The
+  ROM has no two-player mode. Keyboard defaults: Z = A, X = B,
+  Backslash = Select, Enter = Start, arrow keys move. Remap every button on
+  the Controls page. Pads can be plugged in and removed while the game runs.
 - **Settings:** Display mode (Windowed / Borderless / Exclusive), Window size
   2x-8x, Integer scaling, Picture filter (Sharp bilinear / Nearest / Linear),
   VSync. Change them on the RecompLauncher game page, in the game's launcher
@@ -65,24 +68,11 @@ You need Git, CMake 3.20+, Python 3.11+, MSYS2 UCRT64 (gcc, g++, ninja and
 SDL2) or Visual Studio 2022, and your own ROM.
 
 ```powershell
-git clone --recursive https://github.com/YOURNAME/Friday13thRecomp.git
-cd Friday13thRecomp
-python tools\verify_rom.py "C:\path\Friday the 13th (USA).nes"
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.0.0
 ```
 
 `tools\package.ps1` checks the ROM, builds the optimized release profile and
 writes `release\Friday13thRecomp-v1.0.0-Windows-x64.zip` with no ROM inside.
-
-Quick development build (windowed):
-
-```powershell
-$env:NESRECOMP_MINGW_BIN = 'C:\msys64\ucrt64\bin'
-powershell -NoProfile -ExecutionPolicy Bypass -File nesrecomp\tools\build_cycle_windows.ps1 `
-  -ProjectRoot . -Rom "C:\path\Friday the 13th (USA).nes" -BuildDir build_windowed `
-  -Toolchain MinGW -CMakeArgs "-DSDL2_DIR=C:/msys64/ucrt64/lib/cmake/SDL2"
-```
-
 Add `-DF13_HEADLESS=ON` to the CMake arguments for the headless test host.
 Generated code stays in the build folder and is never committed.
 
@@ -99,17 +89,6 @@ Generated code stays in the build folder and is never committed.
 - `docs/VALIDATION.md` - what was tested and what was not.
 - `.recomp.json` - project metadata for recomp.fyi.
 - `nesrecomp/`, `recomp-ui/` - engine and launcher UI, as git submodules.
-
-## RecompLauncher notes
-
-- `recomplauncher.json` passes the official schema. After you create the
-  GitHub repository, add `"repo": "YOURNAME/Friday13thRecomp"` to it.
-- The game's own launcher window still opens first when RecompLauncher starts
-  the game. It shows the ROM as verified, Player 1 and Player 2 tabs, and a
-  Play button. This engine version has no switch to skip it from an
-  environment variable. Press Play in that window.
-- The release is noncommercial because it includes NESRecomp (PolyForm
-  Noncommercial License 1.0.0). License texts are in `licenses/` in the zip.
 
 ## Credits
 

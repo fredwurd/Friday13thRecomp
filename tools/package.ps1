@@ -92,6 +92,7 @@ try {
         -ArchiveName "Friday13thRecomp-v$Version-Windows-x64.zip" -SkipBuild `
         -AdditionalFiles @{ 'recomplauncher.json' = (Join-Path $root 'recomplauncher.json')
                             'README.md' = (Join-Path $root 'README.md')
+                            'docs/VALIDATION.md' = (Join-Path $root 'docs/VALIDATION.md')
                             'LICENSE' = (Join-Path $root 'LICENSE') }
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 } finally {
