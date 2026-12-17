@@ -1,0 +1,32 @@
+# Game ROMs: never commit, never ship.
+*.nes
+*.fds
+*.qd
+*.rom
+
+# Build output and generated recompiler code.
+/build*/
+/release*/
+/generated/
+/out/
+
+# Runtime data written by the game or the launcher.
+/config.ini
+/rom.cfg
+/saves/
+/mods/
+/diagnostics/
+/recompdata/
+*.sav
+*.srm
+*.cycstate
+*.state
+*.log
+*.dmp
+*.pdb
+
+# Local tools and test output.
+/local/
+__pycache__/
+*.pyc
+.venv/

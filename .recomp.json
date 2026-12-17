@@ -1,0 +1,13 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Friday the 13th",
+  "system": "NES",
+  "type": "recomp",
+  "toolchain": "nesrecomp",
+  "status": "in-progress",
+  "project": "Friday13thRecomp",
+  "original": {
+    "region": "USA",
+    "sha1": "8e79948042cbe4c1f03f432c5d99e25f6a07feb5"
+  }
+}

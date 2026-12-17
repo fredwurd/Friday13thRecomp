@@ -1,0 +1,8 @@
+# Friday the 13th (USA) - NESRecomp configuration
+# Board: CNROM (mapper 3), 32 KiB PRG (fixed), 32 KiB CHR ROM (4 banks),
+# vertical mirroring, no battery. Region: NTSC.
+
+[game]
+name = "Friday the 13th"
+output_prefix = "friday13th"
+cycle_accurate = true

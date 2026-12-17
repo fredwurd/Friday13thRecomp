@@ -1,0 +1,110 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Friday the 13th Recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Friday the 13th (USA) NES cartridge dump (.nes).",
+      "help": "The USA cartridge with its 16-byte iNES/NES 2.0 header: 65,552 bytes, CRC32 DF4D7414. The game reads it on every start; nothing is copied or changed.",
+      "formats": [{ "type": "file", "extensions": ["nes"] }],
+      "dumps": [
+        { "name": "Friday the 13th (USA)", "size": 65552, "crc32": "df4d7414" }
+      ]
+    }
+  ],
+  "start": {
+    "program": ["Friday13thRecomp.exe"],
+    "args": ["{input:game}", "--config", "{data}/config.ini"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/config.ini" }],
+      "new": {
+        "Display/WindowScale": "3",
+        "Display/Fullscreen": "0",
+        "Display/IntegerScale": "1",
+        "Display/LinearFilter": "0",
+        "Display/SharpFilter": "0",
+        "Display/VSync": "1",
+        "Launcher/SkipLauncher": "0"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Display mode",
+      "help": "Borderless fills your desktop, for example 3840x2160 on a 4K display. Exclusive takes over the display.",
+      "choices": [
+        { "label": "Windowed", "set": { "Display/Fullscreen": "0" } },
+        { "label": "Borderless fullscreen", "set": { "Display/Fullscreen": "1" } },
+        { "label": "Exclusive fullscreen", "set": { "Display/Fullscreen": "2" } }
+      ],
+      "defaults": { "Display/Fullscreen": "0" }
+    },
+    {
+      "id": "window_scale",
+      "label": "Window size (windowed)",
+      "help": "Size of the game window in whole steps: 1x is 256x240, 8x is 2048x1920.",
+      "when": { "Display/Fullscreen": "0" },
+      "choices": [
+        { "label": "2x (512x480)", "set": { "Display/WindowScale": "2" } },
+        { "label": "3x (768x720)", "set": { "Display/WindowScale": "3" } },
+        { "label": "4x (1024x960)", "set": { "Display/WindowScale": "4" } },
+        { "label": "6x (1536x1440)", "set": { "Display/WindowScale": "6" } },
+        { "label": "8x (2048x1920)", "set": { "Display/WindowScale": "8" } }
+      ],
+      "defaults": { "Display/WindowScale": "3" }
+    },
+    {
+      "id": "integer_scale",
+      "label": "Integer scaling",
+      "help": "Use only whole-number scaling steps. Pixels stay even and sharp.",
+      "choices": [
+        { "label": "On", "set": { "Display/IntegerScale": "1" } },
+        { "label": "Off", "set": { "Display/IntegerScale": "0" } }
+      ],
+      "defaults": { "Display/IntegerScale": "1" }
+    },
+    {
+      "id": "filter",
+      "label": "Picture filter",
+      "help": "Sharp bilinear keeps pixels crisp at uneven scales. Nearest is the raw console look. Linear smooths the picture.",
+      "choices": [
+        { "label": "Sharp bilinear", "set": { "Display/SharpFilter": "1", "Display/LinearFilter": "0" } },
+        { "label": "Nearest", "set": { "Display/SharpFilter": "0", "Display/LinearFilter": "0" } },
+        { "label": "Linear (smooth)", "set": { "Display/SharpFilter": "0", "Display/LinearFilter": "1" } }
+      ],
+      "defaults": { "Display/SharpFilter": "0", "Display/LinearFilter": "0" }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "help": "Sync the picture to the display refresh. The NES runs at about 60 frames per second. Keep this on for smooth motion.",
+      "choices": [
+        { "label": "On", "set": { "Display/VSync": "1" } },
+        { "label": "Off", "set": { "Display/VSync": "0" } }
+      ],
+      "defaults": { "Display/VSync": "1" }
+    }
+  ],
+  "saves": ["{install}/saves"],
+  "folders": {
+    "saves": [{ "path": "{install}/saves" }],
+    "logs": [{ "path": "{install}/diagnostics" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Open Save States Folder", "open": "saves" }
+  ],
+  "exit_codes": {
+    "0": "ok",
+    "2": "The game could not start. Pick your Friday the 13th (USA) .nes ROM in RecompLauncher (65,552 bytes, CRC32 DF4D7414) and try again."
+  },
+  "system": {
+    "windows": { "version": "10" }
+  }
+}
