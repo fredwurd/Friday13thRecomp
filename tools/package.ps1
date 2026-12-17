@@ -1,5 +1,5 @@
 # Build the release profile and package a player zip for Windows x64 (no ROM inside).
-# Usage: tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.0.1
+# Usage: tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version X.Y.Z
 param(
     [Parameter(Mandatory)][string]$Rom,
     [Parameter(Mandatory)][string]$Version,
@@ -38,11 +38,40 @@ $cmakeArgs = @(
     '-DNESRECOMP_NET_ICE=ON'
 )
 
-# 1. Build the optimized release profile.
-& (Join-Path $root 'nesrecomp\tools\build_cycle_windows.ps1') `
-    -ProjectRoot $root -Rom $Rom -BuildDir $buildDir -Toolchain MinGW `
-    -BuildProfile release -CMakeArgs $cmakeArgs -Jobs $Jobs
-if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+# 1. Build the optimized release profile. The link-time build record carries
+# the source commit, so relink when its snapshot is older than the current tree.
+$buildScript = Join-Path $root 'nesrecomp\tools\build_cycle_windows.ps1'
+$recordFile = Join-Path $buildDir 'nesrecomp-build-records\Friday13thRecomp-Release.json'
+$exeFile = Join-Path $buildDir 'Friday13thRecomp.exe'
+function Invoke-ReleaseBuild {
+    & $buildScript -ProjectRoot $root -Rom $Rom -BuildDir $buildDir -Toolchain MinGW `
+        -BuildProfile release -CMakeArgs $cmakeArgs -Jobs $Jobs
+    if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+}
+function Get-TitleState {
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if (-not $git) { return $null }
+    $head = (& $git.Source -C $root rev-parse HEAD 2>$null | Out-String).Trim()
+    $status = & $git.Source -C $root status --porcelain --untracked-files=no 2>$null
+    return @{ Commit = $head; Dirty = [bool]$status }
+}
+function Test-BuildRecord($State) {
+    if (-not $State) { return $true }
+    if (-not (Test-Path -LiteralPath $recordFile)) { return $false }
+    $title = (Get-Content -LiteralPath $recordFile -Raw | ConvertFrom-Json).sources.title
+    return ($title.commit -eq $State.Commit -and [bool]$title.dirty -eq $State.Dirty)
+}
+$titleState = Get-TitleState
+Invoke-ReleaseBuild
+if (-not (Test-BuildRecord $titleState) -and (Test-Path -LiteralPath $exeFile)) {
+    # Ninja skips the link when only the commit changed, which leaves the old
+    # BUILD.json. Remove the executable so the link runs and records the commit.
+    Remove-Item -LiteralPath $exeFile -Force
+    Invoke-ReleaseBuild
+}
+if (-not (Test-BuildRecord $titleState)) {
+    throw 'Release build record does not match the current title commit.'
+}
 
 # 2. GNU runtime license files for the packager.
 #    Newer MSYS2 gcc packages (gcc 16) moved these files out of
