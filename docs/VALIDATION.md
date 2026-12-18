@@ -154,7 +154,29 @@ for testing; release packages refuse it).
   (Windows 150% scaling) and Windows stretched it. With the per-monitor DPI
   hints in `f13_host.c` the drawable is 3840x2160.
 - Physical controllers (user test, 2026-12-18): a physical Xbox controller
-  and a physical Switch Pro controller work with the game.
+  (Xbox Elite Series 2, then on RAWINPUT) and a physical Switch Pro
+  controller work with the game.
+- Xbox One S Controller report (player log, 2026-12-18): an Xbox One S
+  Controller over Bluetooth (PID 02E0, GUID
+  `030044f05e040000e002000000007200`) was detected by SDL's Windows RAWINPUT
+  joystick driver (auto-mapping `a:b0`, `start:b7`) in the launcher and in
+  the game, but no button started the game. SDL 2.32.10's Windows HIDAPI
+  skips XInput device paths (`&ig_`), so XInput-capable Xbox One and Series
+  pads use RAWINPUT by default. RAWINPUT is known to give no button input for
+  some of these pads on Windows (libsdl-org/SDL#7896,
+  MrCrayfish/Controllable#628), while XInput works for the same pad.
+  `f13_host.c` now sets `SDL_JOYSTICK_RAWINPUT=0` in the hint table and in the
+  environment (the environment copy survives `SDL_Quit()`), so SDL uses
+  XInput for them. DualSense and Switch Pro pads use HIDAPI and do not change.
+  The fix builds, and a hidden launcher-to-game Play handoff run exits 0.
+- Physical retest of the fix (2026-12-18, uncommitted 1.1.0 tree and the
+  rebuilt 1.1.0 zip): the same Xbox Elite Series 2 controller, now on XInput
+  (Bluetooth, "Xbox One Elite 2 Controller", GUID
+  `0300fa675e040000220b000023057801`, mapping `start:b7`, `lefttrigger:a2`,
+  `righttrigger:a5`), is detected in the launcher and in the game. On the
+  title screen, Start moved the game to the copyright screen, and RB opened
+  and closed the in-game menu (`[cyc ui] f=2765 menu open`, `menu closed`).
+  The Xbox One S Controller itself is not yet tested.
 
 ## Recomp Achievements (2026-12-18, version 1.1.0)
 
