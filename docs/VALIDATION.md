@@ -197,12 +197,19 @@ Windowed target (`build_windowed`, linked with the SDK):
   frame 522. Exit 0. An events list sends `event`; the launcher owns the
   unlock, so the game sends no `unlock` message for it. Test Mode above
   confirms the matching list entry unlocks.
+- Fresh-boot three-day input route (`local/playthrough_3day.py` on the QA host
+  with `RL_ACH_TEST=achievements/friday13threcomp.json`): reaches the Day 3
+  win screen at QA frame 219,461 with `$0504`=1. Test Mode log:
+  `arrive_at_camp`, `clear_day_1`, `clear_day_2` and `beat_game` unlocked;
+  no `win_lone_survivor` or `win_all_counselors_alive` event and no `PROBLEM`
+  lines. The route starts from boot with no state loads.
 
 Not verified for achievements:
 
-- No route reaches a full three-day win, all pickups, all seven fireplaces or
-  60 kills. Those transitions are covered by the synthetic tracker test and
-  code inspection of the day/ending paths, not by a real playthrough.
+- The fresh three-day route verifies the day and win events, but no route
+  collects all pickups, lights all seven fireplaces, kills 60 zombies or holds
+  all six weapons. Those transitions are covered by the synthetic tracker
+  test and code inspection, not by a real playthrough.
 - Save-state load and rewind callbacks were checked in `cyc_sdl.c` and by the
   synthetic state-load test. No engine save-state load or rewind was run in
   this pass.
@@ -218,9 +225,10 @@ built `release/Friday13thRecomp-v1.1.0-Windows-x64.zip` with 54 entries.
 The zip contains no `.nes` file, generated C, saves, state files, logs,
 `config.ini` or PDB. Its `README.md`, `docs/VALIDATION.md`, `LICENSE`,
 `recomplauncher.json` and the RecompAchievements, rcheevos and cJSON license
-files match the repository files. The release executable reports version
-1.1.0 when it connects to a fake launcher. The built-in launcher window was
-not rechecked in this pass; the 1.0.1 launcher check is above.
+files match the repository files. The rebuilt zip contains the same
+`docs/VALIDATION.md` as the repository. The release executable reports
+version 1.1.0 when it connects to a fake launcher. The built-in launcher
+window was not rechecked in this pass; the 1.0.1 launcher check is above.
 
 ## Not verified
 
@@ -235,12 +243,12 @@ not rechecked in this pass; the 1.0.1 launcher check is above.
   RecompLauncher is 0.95 Beta 2, whose Settings page has no Developers section
   (the developer guide describes a newer version), so the local build was not
   added and the Developer tab check was not run.
-- Full playthrough: the routes cover one counselor change, one lake/boat trip
-  and lake cabin, and one Jason fight to 7 hits. The ending, a complete 3-day
-  playthrough, later scenes for the other counselors, all cabins and rooms,
-  and defeating Jason to the end were not reached. Code not in
-  `cyc_seeds.txt` runs in the engine's interpreter and gives the same result;
-  add addresses from `--miss-log` to `cyc_seeds.txt` to compile them natively.
+- Full playthrough: the fixed fresh-boot route in
+  `local/playthrough_3day.py` reaches the win screen after clearing all three
+  days. Later scenes for the other counselors, all cabins and rooms, and the
+  other achievement routes were not reached. Code not in `cyc_seeds.txt` runs
+  in the engine's interpreter and gives the same result; add addresses from
+  `--miss-log` to `cyc_seeds.txt` to compile them natively.
 - 2-player mode: the USA ROM has no 2-player mode; Player 2 input is ignored.
   No cooperative or versus mode exists to test.
 - Linux and macOS builds were not made.
