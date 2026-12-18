@@ -123,7 +123,10 @@ try {
         -AdditionalFiles @{ 'recomplauncher.json' = (Join-Path $root 'recomplauncher.json')
                             'README.md' = (Join-Path $root 'README.md')
                             'docs/VALIDATION.md' = (Join-Path $root 'docs/VALIDATION.md')
-                            'LICENSE' = (Join-Path $root 'LICENSE') }
+                            'LICENSE' = (Join-Path $root 'LICENSE')
+                            'licenses/RecompAchievements-LICENSE.txt' = (Join-Path $root 'rl-achievements\LICENSE')
+                            'licenses/rcheevos-LICENSE.txt' = (Join-Path $root 'rl-achievements\sdk\third_party\rcheevos\LICENSE')
+                            'licenses/cJSON-LICENSE.txt' = (Join-Path $root 'rl-achievements\sdk\third_party\cjson\LICENSE') }
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 } finally {
     [IO.File]::WriteAllText($cacheFile, $cacheOriginal)

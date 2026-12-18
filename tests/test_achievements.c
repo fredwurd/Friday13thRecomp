@@ -1,0 +1,272 @@
+/* Focused host test for the Friday the 13th achievement watcher.
+ * Stubs the machine RAM and the SDK so every tracker transition can be fed
+ * directly, without a ROM or RecompLauncher. */
+#include "f13_achievements.h"
+#include "cyc_mod.h"
+#include "rl_achievements.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static uint8_t ram[0x800];
+static char events[64][32];
+static int event_count;
+static int checked;
+static int save_loaded_calls;
+static int casual_calls;
+
+uint8_t cyc_mod_peek(uint16_t address)
+{
+    return address < sizeof ram ? ram[address] : 0;
+}
+
+bool cyc_mod_isolated(void)
+{
+    return false;
+}
+
+void rl_ach_set_info(const char *game_id, const char *version)
+{
+    (void)game_id;
+    (void)version;
+}
+
+int rl_ach_init(const char *console, rl_ach_read_fn read, void *ud)
+{
+    (void)console;
+    (void)read;
+    (void)ud;
+    return 1;
+}
+
+void rl_ach_frame(void) {}
+
+void rl_ach_event(const char *name)
+{
+    if (event_count < (int)(sizeof events / sizeof events[0]))
+        snprintf(events[event_count++], sizeof events[0], "%s", name);
+}
+
+void rl_ach_save_loaded(void) { save_loaded_calls++; }
+void rl_ach_casual(const char *reason) { (void)reason; casual_calls++; }
+void rl_ach_shutdown(void) {}
+
+static int failures;
+static void expect(const char *name);
+static void expect_no_more(void);
+
+static void base_ram(uint8_t hp)
+{
+    memset(ram, 0, sizeof ram);
+    ram[0x0503] = 15;
+    ram[0x0504] = 5;
+    ram[0x0505] = hp;
+    ram[0x0506] = 3;
+    ram[0x0507] = 0;
+    ram[0x0513] = 5;
+    ram[0x0514] = 5;
+    ram[0x0515] = 5;
+    ram[0x051C] = 32;
+    ram[0x0522] = 0;
+}
+
+static void begin_run(void)
+{
+    base_ram(0);
+    event_count = checked = 0;
+    save_loaded_calls = casual_calls = 0;
+    f13_ach_power_on();
+    f13_ach_frame();
+    ram[0x0505] = 32;
+    f13_ach_frame();
+    expect("arrive_at_camp");
+}
+
+static void expect(const char *name)
+{
+    if (checked >= event_count) {
+        printf("FAIL: missing event %s\n", name);
+        failures++;
+        return;
+    }
+    if (strcmp(events[checked], name) != 0) {
+        printf("FAIL: event %d is %s, expected %s\n", checked + 1, events[checked], name);
+        failures++;
+    }
+    checked++;
+}
+
+static void expect_no_more(void)
+{
+    if (checked != event_count) {
+        printf("FAIL: unexpected event %s\n", events[checked]);
+        failures++;
+    }
+}
+
+static void test_full_run(void)
+{
+    begin_run();
+
+    ram[0x0517] = 1; f13_ach_frame(); expect("pickup_lighter");
+    ram[0x0518] = 1; f13_ach_frame(); expect("pickup_flashlight");
+    ram[0x051A] = 1; f13_ach_frame(); expect("pickup_key");
+    ram[0x0519] = 1; f13_ach_frame();
+    ram[0x051B] = 1; f13_ach_frame(); expect("get_sweater"); expect("collect_core_items");
+
+    ram[0x0521] = 1; f13_ach_frame(); expect("light_first_fireplace");
+    ram[0x0521] = 3; f13_ach_frame();
+    ram[0x0521] = 7; f13_ach_frame(); expect("light_all_fireplaces");
+    ram[0x0521] = 0; f13_ach_frame();
+    ram[0x0521] = 7; f13_ach_frame();
+
+    ram[0x051D] = 2; f13_ach_frame();
+    ram[0x051D] = 3; f13_ach_frame(); expect("enter_woods");
+    ram[0x051E] = 3; f13_ach_frame(); expect("enter_caves"); expect("explore_woods_and_caves");
+
+    ram[0x0516] = 59; f13_ach_frame();
+    ram[0x0516] = 60; f13_ach_frame(); expect("kill_60_zombies");
+
+    ram[0x0506] = 0; f13_ach_frame(); expect("get_torch");
+    ram[0x0506] = 2; f13_ach_frame(); expect("get_axe");
+    ram[0x0506] = 4; f13_ach_frame();
+    ram[0x0506] = 5; f13_ach_frame();
+    ram[0x0506] = 1; f13_ach_frame(); expect("hold_all_weapons");
+
+    ram[0x0522] = 1; f13_ach_frame(); expect("clear_day_1");
+    ram[0x0522] = 2; f13_ach_frame(); expect("clear_day_2");
+    ram[0x0522] = 3; f13_ach_frame(); expect("beat_game"); expect("win_all_counselors_alive");
+
+    f13_ach_frame();
+    expect_no_more();
+}
+
+static void test_lone_survivor(void)
+{
+    begin_run();
+    ram[0x0504] = 0; f13_ach_frame();
+    ram[0x0522] = 1; f13_ach_frame(); expect("clear_day_1");
+    ram[0x0522] = 2; f13_ach_frame(); expect("clear_day_2");
+    ram[0x0522] = 3; f13_ach_frame(); expect("beat_game"); expect("win_lone_survivor");
+    expect_no_more();
+}
+
+static void test_state_load(void)
+{
+    base_ram(0);
+    event_count = checked = 0;
+    save_loaded_calls = casual_calls = 0;
+    f13_ach_power_on();
+    f13_ach_frame();
+
+    /* A loaded mid-game state must not fire old pickups or the start event. */
+    ram[0x0505] = 32;
+    ram[0x0504] = 4;
+    ram[0x0517] = 1;
+    ram[0x051D] = 3;
+    ram[0x0521] = 7;
+    ram[0x0522] = 1;
+    f13_ach_state_loaded();
+    f13_ach_frame();
+    expect_no_more();
+    if (save_loaded_calls != 1 || casual_calls != 1) {
+        printf("FAIL: state load did not mark the session Casual\n");
+        failures++;
+    }
+
+    /* Live progress after the load still reports new transitions. */
+    ram[0x051A] = 1; f13_ach_frame(); expect("pickup_key");
+    ram[0x0522] = 2; f13_ach_frame(); expect("clear_day_2");
+    expect_no_more();
+}
+
+static void test_counselor_switch_no_repeats(void)
+{
+    begin_run();
+    ram[0x0517] = 1; f13_ach_frame(); expect("pickup_lighter");
+    ram[0x0518] = 1; f13_ach_frame(); expect("pickup_flashlight");
+    ram[0x051A] = 1; f13_ach_frame(); expect("pickup_key");
+    ram[0x0519] = 1; f13_ach_frame();
+    ram[0x051B] = 1; f13_ach_frame(); expect("get_sweater"); expect("collect_core_items");
+    ram[0x0521] = 1; f13_ach_frame(); expect("light_first_fireplace");
+    ram[0x051D] = 3; f13_ach_frame(); expect("enter_woods");
+    ram[0x051E] = 3; f13_ach_frame(); expect("enter_caves"); expect("explore_woods_and_caves");
+    ram[0x0516] = 60; f13_ach_frame(); expect("kill_60_zombies");
+    ram[0x0506] = 0; f13_ach_frame(); expect("get_torch");
+    ram[0x0506] = 2; f13_ach_frame(); expect("get_axe");
+
+    /* Switch to counselor 1, who has none of that progress yet. */
+    ram[0x0507] = 1;
+    ram[0x0517] = ram[0x0518] = ram[0x0519] = ram[0x051A] = ram[0x051B] = 0;
+    ram[0x0521] = 0;
+    ram[0x051D] = ram[0x051E] = 0;
+    ram[0x0516] = 0;
+    ram[0x0506] = 3;
+    f13_ach_frame();
+    expect_no_more();
+
+    /* Switch back to counselor 0: old items and progress must stay quiet. */
+    ram[0x0507] = 0;
+    ram[0x0517] = ram[0x0518] = ram[0x0519] = ram[0x051A] = ram[0x051B] = 1;
+    ram[0x0521] = 1;
+    ram[0x051D] = ram[0x051E] = 3;
+    ram[0x0516] = 60;
+    ram[0x0506] = 0;
+    f13_ach_frame();
+    expect_no_more();
+}
+
+static void test_mid_death_state_load(void)
+{
+    base_ram(0);
+    event_count = checked = 0;
+    save_loaded_calls = casual_calls = 0;
+    f13_ach_power_on();
+    f13_ach_frame();
+
+    /* A loaded state can be in a run while the active counselor has 0 health. */
+    ram[0x0504] = 4;
+    ram[0x0522] = 1;
+    ram[0x0517] = 1;
+    f13_ach_state_loaded();
+    f13_ach_frame();
+    expect_no_more();
+
+    ram[0x0505] = 32;
+    ram[0x0507] = 1;
+    f13_ach_frame();
+    expect_no_more();
+
+    ram[0x0522] = 2;
+    f13_ach_frame();
+    expect("clear_day_2");
+    expect_no_more();
+}
+
+static void test_game_over_and_retry(void)
+{
+    begin_run();
+    ram[0x0504] = 0xFF; f13_ach_frame();
+    ram[0x0505] = 0; f13_ach_frame();
+    base_ram(0); f13_ach_frame();
+    ram[0x0505] = 32; f13_ach_frame(); expect("arrive_at_camp");
+    expect_no_more();
+}
+
+int main(void)
+{
+    test_full_run();
+    test_lone_survivor();
+    test_state_load();
+    test_counselor_switch_no_repeats();
+    test_mid_death_state_load();
+    test_game_over_and_retry();
+    if (failures) {
+        printf("FAIL: %d checks failed\n", failures);
+        return 1;
+    }
+    printf("PASS: all achievement transitions passed\n");
+    return 0;
+}

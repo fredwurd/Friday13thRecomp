@@ -7,9 +7,11 @@
  * real pixel size (for example 3840x2160 on a 4K display with Windows display
  * scaling above 100%) even when the built-in launcher is skipped.
  *
- * Nothing here changes the game: no gameplay, memory or save changes.
+ * Achievements: f13_achievements.c watches the game's RAM and sends named
+ * Recomp Achievements events to RecompLauncher. It does not change the game.
  */
 #include "cyc_host_extras.h"
+#include "f13_achievements.h"
 
 #ifdef CYC_WITH_SDL
 #include <SDL.h>
@@ -28,7 +30,30 @@ __attribute__((constructor)) static void f13_dpi_hints(void)
 }
 #endif
 
+static void host_power_on(void *ctx)
+{
+    (void)ctx;
+    f13_ach_power_on();
+}
+
+static void host_frame_begin(void *ctx)
+{
+    (void)ctx;
+    f13_ach_frame();
+}
+
+static void host_state_loaded(void *ctx)
+{
+    (void)ctx;
+    f13_ach_state_loaded();
+}
+
 const CycHostExtras *cyc_host_extras(void)
 {
-    return NULL;
+    static const CycHostExtras extras = {
+        .power_on = host_power_on,
+        .frame_begin = host_frame_begin,
+        .state_loaded = host_state_loaded,
+    };
+    return &extras;
 }

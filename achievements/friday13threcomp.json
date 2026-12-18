@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "game": "friday13threcomp",
+  "source": "events",
+  "versions": ">=1.1.0",
+  "achievements": [
+    {"id": 1, "title": "Arrive at Camp", "description": "Take control of a counselor at the start of a new game", "points": 5, "type": "progression", "event": "arrive_at_camp", "icon": "flag:green"},
+    {"id": 2, "title": "Night One Survived", "description": "Finish the first night", "points": 10, "type": "progression", "event": "clear_day_1", "icon": "moon:blue"},
+    {"id": 3, "title": "Night Two Survived", "description": "Finish the second night", "points": 25, "type": "progression", "event": "clear_day_2", "icon": "moon:purple"},
+    {"id": 4, "title": "Friday the 13th", "description": "Finish the third night and win", "points": 50, "type": "win", "event": "beat_game", "icon": "trophy:gold"},
+    {"id": 5, "title": "Fire Starter", "description": "Pick up the lighter", "points": 5, "event": "pickup_lighter", "icon": "flame:orange"},
+    {"id": 6, "title": "First Flame", "description": "Light a fireplace", "points": 5, "event": "light_first_fireplace", "icon": "flame:red"},
+    {"id": 7, "title": "Seven Fires", "description": "Light all seven fireplaces with one counselor in a run", "points": 25, "event": "light_all_fireplaces", "icon": "flame:gold"},
+    {"id": 8, "title": "Into the Woods", "description": "Enter woods areas three times with one counselor in a run", "points": 10, "event": "enter_woods", "icon": "leaf:green"},
+    {"id": 9, "title": "Cave Explorer", "description": "Enter cave mouths three times with one counselor in a run", "points": 10, "event": "enter_caves", "icon": "mountain:gray"},
+    {"id": 10, "title": "Off the Beaten Path", "description": "Reach both the woods and cave thresholds in one run", "points": 25, "event": "explore_woods_and_caves", "icon": "map:green"},
+    {"id": 11, "title": "Bright Idea", "description": "Pick up the flashlight", "points": 10, "event": "pickup_flashlight", "icon": "bolt:gold"},
+    {"id": 12, "title": "Key to the Woods", "description": "Pick up a key", "points": 10, "event": "pickup_key", "icon": "key:gold"},
+    {"id": 13, "title": "A Mother's Gift", "description": "Get Pamela's sweater", "points": 25, "event": "get_sweater", "icon": "heart:pink"},
+    {"id": 14, "title": "Torchbearer", "description": "Hold the torch", "points": 25, "event": "get_torch", "icon": "flame:orange"},
+    {"id": 15, "title": "Lumberjack", "description": "Hold the axe", "points": 10, "event": "get_axe", "icon": "swords:orange"},
+    {"id": 16, "title": "Well Prepared", "description": "Collect the lighter, flashlight, key, vitamins and sweater in one run", "points": 25, "event": "collect_core_items", "icon": "shield:blue"},
+    {"id": 17, "title": "Camp Cleaner", "description": "Kill 60 zombies with one counselor in a run", "points": 25, "bonus": true, "event": "kill_60_zombies", "icon": "skull:green"},
+    {"id": 18, "title": "Lone Survivor", "description": "Win with no other counselors left", "points": 25, "bonus": true, "event": "win_lone_survivor", "icon": "heart:red"},
+    {"id": 19, "title": "No One Left Behind", "description": "Win with all six counselors alive", "points": 50, "bonus": true, "event": "win_all_counselors_alive", "icon": "together:blue"},
+    {"id": 20, "title": "Full Arsenal", "description": "Hold all six weapons in one run", "points": 25, "bonus": true, "event": "hold_all_weapons", "icon": "swords:gold"}
+  ]
+}

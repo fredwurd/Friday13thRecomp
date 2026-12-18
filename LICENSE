@@ -21,12 +21,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 This license covers only the files written for this project (CMakeLists.txt,
-game.toml, cyc_seeds.txt, f13_host.c, recomplauncher.json, tools/, docs and
-the README). It does not cover:
+game.toml, cyc_seeds.txt, f13_host.c, f13_achievements.c, f13_achievements.h,
+achievements/, tests/, recomplauncher.json, tools/, docs and the README). It
+does not cover:
 
 - NESRecomp (nesrecomp/), which is under the PolyForm Noncommercial License
   1.0.0. Release builds include NESRecomp, so a release as a whole may only be
   used and shared noncommercially, on its terms.
 - recomp-ui (recomp-ui/), which is under the MIT License.
+- Recomp Achievements (rl-achievements/), which is under the Recomp
+  Achievements License 1.0, free for any game. Its bundled rcheevos and cJSON
+  parts are under the MIT License. Release packages copy their license files
+  into `licenses/`.
 - Friday the 13th (NES). Its code, graphics, sound and trademarks belong to
   their rights holders. No game files are in this repository or its releases.

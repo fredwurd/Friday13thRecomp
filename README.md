@@ -27,7 +27,7 @@ supported.
 - **RecompLauncher:** find *Friday the 13th Recomp*, install it, and point it
   to your `.nes` file at setup. Press Play. The game's own launcher window
   opens with your ROM already selected; press Play there too.
-- **By hand:** download `Friday13thRecomp-v1.0.1-Windows-x64.zip` from
+- **By hand:** download `Friday13thRecomp-v1.1.0-Windows-x64.zip` from
   Releases, unzip it anywhere, and run `Friday13thRecomp.exe`. Pick your ROM
   in the launcher window; the path is remembered in `config.ini`.
 
@@ -54,6 +54,34 @@ supported.
   window, or in the in-game menu (Escape or RB).
 - **Engine extras:** in-game menu, save states (F7 browser, F8 rewind, F9 load),
   F11 fullscreen, F12 screenshot, hold Tab to fast-forward.
+- **Recomp Achievements:** 20 achievements worth 400 points when started by
+  RecompLauncher. See [Achievements](#achievements).
+
+## Achievements
+
+Recomp Achievements work when RecompLauncher starts the game. The host watches
+the game's RAM and reports named events; RecompLauncher shows popups, stores
+unlocks and syncs them. Outside RecompLauncher every call does nothing.
+
+The set has 20 achievements (400 points): finish each night, collect items and
+weapons, light fireplaces, explore the woods and caves, and optional challenges.
+The list is `achievements/friday13threcomp.json` with game id
+`friday13threcomp` and version `>=1.1.0`. RecompLauncher serves the live copy
+for this game, so upload list changes in the RecompLauncher developer hub.
+
+Loading a save state or using rewind marks later unlocks as Casual. They are
+kept, but do not count on leaderboards.
+
+To check events without RecompLauncher, use Test Mode. From the repository
+root with a built game:
+
+```powershell
+$env:RL_ACH_TEST = "achievements\friday13threcomp.json"
+& "path\to\Friday13thRecomp.exe" "C:\path\Friday the 13th (USA).nes" --frames 600
+```
+
+Test Mode writes the events and unlocks to the console and to
+`rl_achievements_test.log`. A wrong event name is marked `PROBLEM`.
 
 ## Where it writes
 
@@ -61,6 +89,7 @@ supported.
   (`--config {data}/config.ini`), otherwise `config.ini` next to the program.
 - Save states: `saves/` next to the program.
 - Logs and replay files: `diagnostics/` next to the program.
+- Achievement unlocks: stored by RecompLauncher, not by the game.
 
 ## Build from source
 
@@ -68,11 +97,11 @@ You need Git, CMake 3.20+, Python 3.11+, MSYS2 UCRT64 (gcc, g++, ninja and
 SDL2) or Visual Studio 2022, and your own ROM.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.0.1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.1.0
 ```
 
 `tools\package.ps1` checks the ROM, builds the optimized release profile and
-writes `release\Friday13thRecomp-v1.0.1-Windows-x64.zip` with no ROM inside.
+writes `release\Friday13thRecomp-v1.1.0-Windows-x64.zip` with no ROM inside.
 Add `-DF13_HEADLESS=ON` to the CMake arguments for the headless test host.
 Generated code stays in the build folder and is never committed.
 
@@ -80,21 +109,29 @@ Generated code stays in the build folder and is never committed.
 
 - `game.toml` - recompiler configuration (CNROM, cycle-accurate).
 - `cyc_seeds.txt` - code addresses found on test routes, compiled natively.
-- `f13_host.c` - host addition: per-monitor DPI awareness so fullscreen renders
-  at the display's real pixel size (3840x2160 on a 4K display). No gameplay
-  changes.
+- `f13_host.c` - host additions: per-monitor DPI awareness so fullscreen
+  renders at the display's real pixel size (3840x2160 on a 4K display), and
+  hooks for the achievement watcher. No gameplay changes.
+- `f13_achievements.c`, `f13_achievements.h` - watches game RAM and sends
+  Recomp Achievements events.
+- `achievements/friday13threcomp.json` - the Recomp Achievements events list
+  for RecompLauncher.
+- `tests/test_achievements.c` - focused test for the achievement transitions.
 - `recomplauncher.json` - how RecompLauncher installs, sets up and starts the
   game, and the display settings it shows.
 - `tools/verify_rom.py`, `tools/package.ps1` - ROM check and release packaging.
 - `docs/VALIDATION.md` - what was tested and what was not.
 - `.recomp.json` - project metadata for recomp.fyi.
-- `nesrecomp/`, `recomp-ui/` - engine and launcher UI, as git submodules.
+- `nesrecomp/`, `recomp-ui/`, `rl-achievements/` - engine, launcher UI and
+  Recomp Achievements SDK, as git submodules.
 
 ## Credits
 
 - [NESRecomp](https://github.com/mstan/nesrecomp) by mstan and contributors.
 - [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui) by
   RetroPortingToolKit.
+- [Recomp Achievements](https://github.com/elripalda/RecompAchievements) by
+  elripalda and contributors, with rcheevos and cJSON.
 - [MLCJR/friday13-nes](https://github.com/MLCJR/friday13-nes) technical
   reference (RAM map, CHR map, game flow) was used as reference only. No
   content from it or from the game is included.

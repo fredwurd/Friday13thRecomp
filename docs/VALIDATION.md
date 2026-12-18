@@ -154,16 +154,73 @@ for testing; release packages refuse it).
   (Windows 150% scaling) and Windows stretched it. With the per-monitor DPI
   hints in `f13_host.c` the drawable is 3840x2160.
 
+## Recomp Achievements (2026-12-18, version 1.1.0)
+
+SDK: `rl-achievements/` submodule pinned to
+`3b95f14d195a56e24cc12608d52b408398bd561a`, added to CMake and linked into
+`Friday13thRecomp`. Catalog id: `friday13threcomp`. Game version: `1.1.0`.
+
+List: `achievements/friday13threcomp.json` parses as JSON with 20 unique
+achievements (ids 1-20), 400 points total, `source: "events"`, game
+`friday13threcomp`, `versions: ">=1.1.0"`. Points are only 5, 10, 25 or 50.
+Types are only `progression`, `win` or omitted, and the four bonus challenges
+set `"bonus": true` (the list format's boolean bonus flag). No leaderboards
+or rich presence are present. All 20 event names appear as string literals in
+`f13_achievements.c`.
+
+Focused tracker test (`tests/test_achievements.c`, compiled with the MSYS2
+UCRT64 C compiler and stubbed RAM/SDK): `PASS: all achievement transitions
+passed`. It feeds synthetic RAM sequences for every event: arrive, all items
+and core collection, fireplace thresholds, woods/caves and combined path,
+60 kills, torch/axe/all six weapons, day clears, win with all counselors,
+win alone, duplicate suppression, game-over retry, counselor switching away
+and back without repeated item or progress events, a mid-death state-load
+baseline, and a mid-game state-load baseline that emits nothing old and marks
+the session Casual.
+
+Headless Test Mode (`build_headless`, `RL_ACH_TEST=achievements/friday13threcomp.json`):
+
+- boot, 600 frames: list loaded (20 achievements, 0 memory rules, 0
+  leaderboards), no unlock, no `PROBLEM` lines.
+- `local/route_a.txt` (1,200 frames), `local/route_b.txt` (2,000),
+  `local/route_c.txt` (4,000) and `local/route_d.txt` (24,000): each reports
+  `Unlocked #1 "Arrive at Camp" from event "arrive_at_camp"`, with no
+  `PROBLEM` lines and exit 0.
+
+Windowed target (`build_windowed`, linked with the SDK):
+
+- Test Mode with `local/route_b.txt`, 800 frames: same unlock line for
+  `arrive_at_camp`, no `PROBLEM` lines, exit 0.
+- Fake named-pipe launcher with `local/route_b.txt`, 800 frames: received
+  `hello` (`game: friday13threcomp`, `version: 1.1.0`, `memory: false`),
+  `list_ok` (0 rules, 0 boards, no presence) and `event` `arrive_at_camp` at
+  frame 522. Exit 0. An events list sends `event`; the launcher owns the
+  unlock, so the game sends no `unlock` message for it. Test Mode above
+  confirms the matching list entry unlocks.
+
+Not verified for achievements:
+
+- No route reaches a full three-day win, all pickups, all seven fireplaces or
+  60 kills. Those transitions are covered by the synthetic tracker test and
+  code inspection of the day/ending paths, not by a real playthrough.
+- Save-state load and rewind callbacks were checked in `cyc_sdl.c` and by the
+  synthetic state-load test. No engine save-state load or rewind was run in
+  this pass.
+- The live list is not published. RecompLauncher serves lists for
+  `friday13threcomp` from its own service, and the game page still says it has
+  no achievements. The list must be uploaded in the RecompLauncher developer
+  hub before players see live achievements.
+
 ## Release package
 
-`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.0.1`
-built `release/Friday13thRecomp-v1.0.1-Windows-x64.zip` with 51 entries.
-The zip contains no `.nes` file, generated C, saves, logs, `config.ini` or PDB.
-Its `README.md`, `docs/VALIDATION.md` and `recomplauncher.json` match the
-repository files. The extracted release reports version 1.0.1. It ran the
-built-in launcher with the ROM and showed "ROM verified", "Friday the 13th
-(USA).nes", one PLAYER 1 panel, Keyboard connected, the Skip launcher on boot
-box and the PLAY button.
+`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.1.0`
+built `release/Friday13thRecomp-v1.1.0-Windows-x64.zip` with 54 entries.
+The zip contains no `.nes` file, generated C, saves, state files, logs,
+`config.ini` or PDB. Its `README.md`, `docs/VALIDATION.md`, `LICENSE`,
+`recomplauncher.json` and the RecompAchievements, rcheevos and cJSON license
+files match the repository files. The release executable reports version
+1.1.0 when it connects to a fake launcher. The built-in launcher window was
+not rechecked in this pass; the 1.0.1 launcher check is above.
 
 ## Not verified
 
