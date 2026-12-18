@@ -153,6 +153,8 @@ for testing; release packages refuse it).
 - DPI: before `f13_host.c` was added, the game window rendered at 2560x1440
   (Windows 150% scaling) and Windows stretched it. With the per-monitor DPI
   hints in `f13_host.c` the drawable is 3840x2160.
+- Physical controllers (user test, 2026-12-18): a physical Xbox controller
+  and a physical Switch Pro controller work with the game.
 
 ## Recomp Achievements (2026-12-18, version 1.1.0)
 
@@ -235,9 +237,6 @@ window was not rechecked in this pass; the 1.0.1 launcher check is above.
 - NVIDIA GPU: this PC has an AMD Radeon RX 7900 XTX only. The renderer is
   SDL2's Direct3D path with no vendor-specific code, but it was not run on
   NVIDIA hardware.
-- Switch Pro and Xbox controllers: only a DualSense Edge was connected. SDL2
-  2.32.10 has built-in mappings for all three families; the other two were not
-  tested with physical pads.
 - RecompLauncher Developer tab: `recomplauncher.json` was validated against
   the official schema at recomplauncher.com (0 errors). The installed
   RecompLauncher is 0.95 Beta 2, whose Settings page has no Developers section
