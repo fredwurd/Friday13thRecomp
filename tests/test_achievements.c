@@ -70,6 +70,7 @@ static void base_ram(uint8_t hp)
     ram[0x0515] = 5;
     ram[0x051C] = 32;
     ram[0x0522] = 0;
+    ram[0x0038] = 0;
 }
 
 static void begin_run(void)
@@ -79,7 +80,19 @@ static void begin_run(void)
     save_loaded_calls = casual_calls = 0;
     f13_ach_power_on();
     f13_ach_frame();
-    ram[0x0505] = 32;
+
+    /* New game: setup map has health but no control yet. */
+    base_ram(32);
+    f13_ach_frame();
+    expect_no_more();
+
+    /* Intro message is mode 2 and must not fire arrival. */
+    ram[0x0038] = 2;
+    f13_ach_frame();
+    expect_no_more();
+
+    /* Outdoor play starts after the intro message. */
+    ram[0x0038] = 1;
     f13_ach_frame();
     expect("arrive_at_camp");
 }
@@ -135,11 +148,22 @@ static void test_full_run(void)
     ram[0x0506] = 5; f13_ach_frame();
     ram[0x0506] = 1; f13_ach_frame(); expect("hold_all_weapons");
 
-    ram[0x0522] = 1; f13_ach_frame(); expect("clear_day_1");
-    ram[0x0522] = 2; f13_ach_frame(); expect("clear_day_2");
-    ram[0x0522] = 3; f13_ach_frame(); expect("beat_game"); expect("win_all_counselors_alive");
+    /* Defeating Jason ends the night; the day advance alone is not the event. */
+    ram[0x051C] = 0; f13_ach_frame(); expect("clear_day_1");
+    ram[0x0522] = 1; ram[0x051C] = 32; f13_ach_frame(); expect_no_more();
+    ram[0x051C] = 0; f13_ach_frame(); expect("clear_day_2");
+    ram[0x0522] = 2; ram[0x051C] = 32; f13_ach_frame(); expect_no_more();
+    ram[0x051C] = 0; f13_ach_frame(); expect("beat_game"); expect("win_all_counselors_alive");
+    ram[0x0522] = 3; f13_ach_frame(); expect_no_more();
 
     f13_ach_frame();
+    expect_no_more();
+
+    /* New game after the win: the boot clear zeroes health, then the setup
+     * map gives health back and play mode starts after the intro. */
+    base_ram(0); f13_ach_frame(); expect_no_more();
+    base_ram(32); f13_ach_frame(); expect_no_more();
+    ram[0x0038] = 1; f13_ach_frame(); expect("arrive_at_camp");
     expect_no_more();
 }
 
@@ -147,9 +171,11 @@ static void test_lone_survivor(void)
 {
     begin_run();
     ram[0x0504] = 0; f13_ach_frame();
-    ram[0x0522] = 1; f13_ach_frame(); expect("clear_day_1");
-    ram[0x0522] = 2; f13_ach_frame(); expect("clear_day_2");
-    ram[0x0522] = 3; f13_ach_frame(); expect("beat_game"); expect("win_lone_survivor");
+    ram[0x051C] = 0; f13_ach_frame(); expect("clear_day_1");
+    ram[0x0522] = 1; ram[0x051C] = 32; f13_ach_frame(); expect_no_more();
+    ram[0x051C] = 0; f13_ach_frame(); expect("clear_day_2");
+    ram[0x0522] = 2; ram[0x051C] = 32; f13_ach_frame(); expect_no_more();
+    ram[0x051C] = 0; f13_ach_frame(); expect("beat_game"); expect("win_lone_survivor");
     expect_no_more();
 }
 
@@ -168,6 +194,7 @@ static void test_state_load(void)
     ram[0x051D] = 3;
     ram[0x0521] = 7;
     ram[0x0522] = 1;
+    ram[0x0038] = 1;
     f13_ach_state_loaded();
     f13_ach_frame();
     expect_no_more();
@@ -178,7 +205,30 @@ static void test_state_load(void)
 
     /* Live progress after the load still reports new transitions. */
     ram[0x051A] = 1; f13_ach_frame(); expect("pickup_key");
-    ram[0x0522] = 2; f13_ach_frame(); expect("clear_day_2");
+    ram[0x051C] = 0; f13_ach_frame(); expect("clear_day_2");
+    ram[0x0522] = 2; ram[0x051C] = 32; f13_ach_frame(); expect_no_more();
+    ram[0x051C] = 0; f13_ach_frame(); expect("beat_game");
+    expect_no_more();
+}
+
+static void test_loaded_day_end_state(void)
+{
+    base_ram(0);
+    event_count = checked = 0;
+    save_loaded_calls = casual_calls = 0;
+    f13_ach_power_on();
+    f13_ach_frame();
+
+    /* Loading the ending screen has already finished the night. */
+    base_ram(32);
+    ram[0x0504] = 1;
+    ram[0x051C] = 0;
+    ram[0x0522] = 2;
+    ram[0x0038] = 2;
+    f13_ach_state_loaded();
+    f13_ach_frame();
+    ram[0x0522] = 3;
+    f13_ach_frame();
     expect_no_more();
 }
 
@@ -204,6 +254,16 @@ static void test_counselor_switch_no_repeats(void)
     ram[0x051D] = ram[0x051E] = 0;
     ram[0x0516] = 0;
     ram[0x0506] = 3;
+    f13_ach_frame();
+    expect_no_more();
+
+    /* Switching to a counselor with higher saved counters is not a new event. */
+    ram[0x0507] = 2;
+    ram[0x0517] = ram[0x0518] = ram[0x0519] = ram[0x051A] = ram[0x051B] = 1;
+    ram[0x0521] = 7;
+    ram[0x051D] = ram[0x051E] = 3;
+    ram[0x0516] = 60;
+    ram[0x0506] = 0;
     f13_ach_frame();
     expect_no_more();
 
@@ -239,9 +299,15 @@ static void test_mid_death_state_load(void)
     f13_ach_frame();
     expect_no_more();
 
-    ram[0x0522] = 2;
+    ram[0x051C] = 0;
     f13_ach_frame();
     expect("clear_day_2");
+    ram[0x0522] = 2; ram[0x051C] = 32;
+    f13_ach_frame();
+    expect_no_more();
+    ram[0x051C] = 0;
+    f13_ach_frame();
+    expect("beat_game");
     expect_no_more();
 }
 
@@ -251,7 +317,29 @@ static void test_game_over_and_retry(void)
     ram[0x0504] = 0xFF; f13_ach_frame();
     ram[0x0505] = 0; f13_ach_frame();
     base_ram(0); f13_ach_frame();
-    ram[0x0505] = 32; f13_ach_frame(); expect("arrive_at_camp");
+    base_ram(32); f13_ach_frame(); expect_no_more();
+    ram[0x0038] = 1; f13_ach_frame(); expect("arrive_at_camp");
+    expect_no_more();
+}
+
+static void test_pending_cancel_and_children_game_over(void)
+{
+    base_ram(0);
+    event_count = checked = 0;
+    save_loaded_calls = casual_calls = 0;
+    f13_ach_power_on();
+    f13_ach_frame();
+
+    /* Pending arrival drops if health returns to 0 before play starts. */
+    base_ram(32); f13_ach_frame(); expect_no_more();
+    base_ram(0); f13_ach_frame(); expect_no_more();
+
+    /* Losing all children is a game over; the next new game still arrives. */
+    begin_run();
+    ram[0x0503] = 0; f13_ach_frame(); expect_no_more();
+    base_ram(0); f13_ach_frame(); expect_no_more();
+    base_ram(32); f13_ach_frame(); expect_no_more();
+    ram[0x0038] = 1; f13_ach_frame(); expect("arrive_at_camp");
     expect_no_more();
 }
 
@@ -260,9 +348,11 @@ int main(void)
     test_full_run();
     test_lone_survivor();
     test_state_load();
+    test_loaded_day_end_state();
     test_counselor_switch_no_repeats();
     test_mid_death_state_load();
     test_game_over_and_retry();
+    test_pending_cancel_and_children_game_over();
     if (failures) {
         printf("FAIL: %d checks failed\n", failures);
         return 1;

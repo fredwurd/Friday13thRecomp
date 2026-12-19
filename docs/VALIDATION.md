@@ -178,7 +178,7 @@ for testing; release packages refuse it).
   and closed the in-game menu (`[cyc ui] f=2765 menu open`, `menu closed`).
   The Xbox One S Controller itself is not yet tested.
 
-## Recomp Achievements (2026-12-18, version 1.1.0)
+## Recomp Achievements (2026-12-19, version 1.1.0)
 
 SDK: `rl-achievements/` submodule pinned to
 `3b95f14d195a56e24cc12608d52b408398bd561a`, added to CMake and linked into
@@ -192,51 +192,103 @@ set `"bonus": true` (the list format's boolean bonus flag). No leaderboards
 or rich presence are present. All 20 event names appear as string literals in
 `f13_achievements.c`.
 
+Review on 2026-12-19 checked all 20 events against the ROM routines and RAM
+map and fixed three watcher defects:
+
+- `arrive_at_camp` fired when a new game put health on the setup map, before
+the player had control. `$0038` is 0 on the title/setup map, 2 during the
+intro message and 1 when outdoor play starts. The event now waits for
+`$0038` = 1 after the setup map and intro.
+- `clear_day_1`, `clear_day_2`, `beat_game`, `win_lone_survivor` and
+`win_all_counselors_alive` fired when `$0522` advanced after Start on the
+ending text. Jason's health `$051C` reaches 0 only when he is defeated
+(`$D4C0-$D4CD` returns 2 and starts the ending); a flee leaves it above 0.
+The events now fire on the frame `$051C` changes from above 0 to 0. The day
+advance only clears the per-night guard; loaded ending states and the day-3
+transition emit nothing old.
+- Item, fireplace, woods/cave, kill and weapon checks now require the active
+counselor `$0507` to stay the same between frames, because `$0500-$0522`
+holds per-counselor counters that are swapped on a switch. A switch cannot
+fire events from stored counters. Run-level flags still suppress repeats
+when switching away and back.
+
 Focused tracker test (`tests/test_achievements.c`, compiled with the MSYS2
 UCRT64 C compiler and stubbed RAM/SDK): `PASS: all achievement transitions
-passed`. It feeds synthetic RAM sequences for every event: arrive, all items
-and core collection, fireplace thresholds, woods/caves and combined path,
-60 kills, torch/axe/all six weapons, day clears, win with all counselors,
-win alone, duplicate suppression, game-over retry, counselor switching away
-and back without repeated item or progress events, a mid-death state-load
-baseline, and a mid-game state-load baseline that emits nothing old and marks
-the session Casual.
+passed`. It feeds synthetic RAM sequences for every event: arrival held
+until `$0038` = 1 after the setup map and intro; all items and core
+collection; fireplace thresholds; woods/caves and combined path; 60 kills;
+torch/axe/all six weapons; each night clear and win on `$051C` 1 -> 0 with
+the day increment alone quiet; win with all counselors; win alone; duplicate
+suppression; game-over retry (no other counselors and all children gone);
+health returning to 0 during pending arrival; a new game after the win;
+counselor switching away and back without repeats; a switched-in counselor
+with higher counters without events; a mid-death state-load baseline; an
+ending-screen state-load baseline that emits nothing old; and a mid-game
+state-load baseline that emits nothing old and marks the session Casual.
 
 Headless Test Mode (`build_headless`, `RL_ACH_TEST=achievements/friday13threcomp.json`):
 
 - boot, 600 frames: list loaded (20 achievements, 0 memory rules, 0
-  leaderboards), no unlock, no `PROBLEM` lines.
-- `local/route_a.txt` (1,200 frames), `local/route_b.txt` (2,000),
-  `local/route_c.txt` (4,000) and `local/route_d.txt` (24,000): each reports
-  `Unlocked #1 "Arrive at Camp" from event "arrive_at_camp"`, with no
-  `PROBLEM` lines and exit 0.
+  leaderboards), no unlock, no `PROBLEM` lines, exit 0.
+- `local/route_b.txt` (1,800 frames): unlocks `arrive_at_camp`, no `PROBLEM`,
+  exit 0. Frame log: setup map and intro have `$0038` 0/2; `$0038` first
+  becomes 1 at frame 1,728, so that is the frame the event fires.
+- `local/route_c.txt` (4,000) and `local/route_d.txt` (24,000): unlock
+  `arrive_at_camp`, no `PROBLEM`, exit 0. `local/route_a.txt` (1,200) now
+  reports no unlock; at its last frame 1,199 it is still in mode 2 (screen
+  14), so it never reaches outdoor play. The old watcher unlocked it on the
+  setup map.
+- Real-ROM segment checks from saved pre-fight checkpoints (headless
+  `--load-state` marks the session Casual; Test Mode still logs the events):
+  - `full_day0_ready.state` (frame 25,717) + `local/route_3day.txt`, to frame
+    88,200: frame log `$051C` 1 -> 0 at 88,127; log unlocks `clear_day_1`.
+  - `full_day1_ready.state` (frame 92,222) + `local/route_3day_p-1.txt`
+    (inputs after the load shifted one frame earlier to match the headless
+    controller phase), to frame 194,820: frame log `$051C` 1 -> 0 at
+    194,728; log unlocks `clear_day_2`.
+  - `full_day2_ready.state` (frame 198,909) + `local/route_3day.txt`, to
+    frame 218,480: frame log `$051C` 1 -> 0 at 218,451; log unlocks
+    `beat_game` only (`$0504`=1, so no bonus win event).
+  - Loaded `full_jason_dead_day0/day1/day2.state` emit no old clear or win
+    unlock. Loading `full_jason_dead_day2.state` and running `route_3day.txt`
+    through Start to frame 220,600 emits no unlock; frame log shows day 3
+    with health 32 at 219,452, then the day-0/health-0 reset at 219,465.
+- Fresh-boot three-day replay: `local/route_3day_h-1.txt` (the recorded
+  `local/route_3day.txt` frames shifted down by one for the headless host's
+  frame numbering), 220,500 frames from power-on: unlocks `arrive_at_camp`,
+  `clear_day_1`, `clear_day_2` and `beat_game`, with no bonus win event and
+  no `PROBLEM` line; exit 0. A frame log at 219,250-219,650 shows `$0504`=1
+  and `$051C`=0 after the last fight, `$0522`=3 at frame 219,451, then the
+  day-0 reset at frame 219,464.
+
+Fresh-boot QA route (`local/playthrough_3day.py`, `build_qa` rebuilt with
+the new watcher, `RL_ACH_TEST` set): reached the Day 3 win screen at QA
+frame 219,461 with `$0504`=1. The Test Mode log has the same four unlocks
+(`arrive_at_camp`, `clear_day_1`, `clear_day_2`, `beat_game`) and no bonus
+win event or `PROBLEM` line.
 
 Windowed target (`build_windowed`, linked with the SDK):
 
-- Test Mode with `local/route_b.txt`, 800 frames: same unlock line for
-  `arrive_at_camp`, no `PROBLEM` lines, exit 0.
-- Fake named-pipe launcher with `local/route_b.txt`, 800 frames: received
+- Test Mode with `local/route_b.txt`, 1,800 frames: unlocks
+  `arrive_at_camp`, no `PROBLEM`, exit 0.
+- Fake named-pipe launcher with `local/route_b.txt`, 1,800 frames: received
   `hello` (`game: friday13threcomp`, `version: 1.1.0`, `memory: false`),
   `list_ok` (0 rules, 0 boards, no presence) and `event` `arrive_at_camp` at
-  frame 522. Exit 0. An events list sends `event`; the launcher owns the
-  unlock, so the game sends no `unlock` message for it. Test Mode above
-  confirms the matching list entry unlocks.
-- Fresh-boot three-day input route (`local/playthrough_3day.py` on the QA host
-  with `RL_ACH_TEST=achievements/friday13threcomp.json`): reaches the Day 3
-  win screen at QA frame 219,461 with `$0504`=1. Test Mode log:
-  `arrive_at_camp`, `clear_day_1`, `clear_day_2` and `beat_game` unlocked;
-  no `win_lone_survivor` or `win_all_counselors_alive` event and no `PROBLEM`
-  lines. The route starts from boot with no state loads.
+  frame 1730 (windowed host counter; the headless frame log shows the first
+  play-mode frame at 1728). Exit 0. An events list sends `event`; the
+  launcher owns the unlock, so the game sends no `unlock` message for it.
+  Test Mode above confirms the matching list entry unlocks.
 
 Not verified for achievements:
 
-- The fresh three-day route verifies the day and win events, but no route
-  collects all pickups, lights all seven fireplaces, kills 60 zombies or holds
-  all six weapons. Those transitions are covered by the synthetic tracker
-  test and code inspection, not by a real playthrough.
+- No route collects all pickups, lights all seven fireplaces, kills 60
+  zombies or holds all six weapons. Those transitions, the two bonus win
+  events for `$0504`=0 and `$0504`=5, and a new game after the win are
+  covered by the synthetic tracker test and ROM code inspection, not by a
+  real fresh-boot playthrough.
 - Save-state load and rewind callbacks were checked in `cyc_sdl.c` and by the
-  synthetic state-load test. No engine save-state load or rewind was run in
-  this pass.
+  synthetic state-load test. Headless `--load-state` was run with real ROM
+  states in this pass; engine rewind was not run.
 - The live list is not published. RecompLauncher serves lists for
   `friday13threcomp` from its own service, and the game page still says it has
   no achievements. The list must be uploaded in the RecompLauncher developer
@@ -247,12 +299,12 @@ Not verified for achievements:
 `tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.1.0`
 built `release/Friday13thRecomp-v1.1.0-Windows-x64.zip` with 54 entries.
 The zip contains no `.nes` file, generated C, saves, state files, logs,
-`config.ini` or PDB. Its `README.md`, `docs/VALIDATION.md`, `LICENSE`,
-`recomplauncher.json` and the RecompAchievements, rcheevos and cJSON license
-files match the repository files. The rebuilt zip contains the same
-`docs/VALIDATION.md` as the repository. The release executable reports
-version 1.1.0 when it connects to a fake launcher. The built-in launcher
-window was not rechecked in this pass; the 1.0.1 launcher check is above.
+`config.ini` or PDB. Its `README.md`, `LICENSE`, `recomplauncher.json` and
+the RecompAchievements, rcheevos and cJSON license files match the repository
+files. The package is built from this 2026-12-19 validation record. The
+release executable reports version 1.1.0 when it connects to a fake launcher.
+The built-in launcher window was not rechecked in this pass; the 1.0.1
+launcher check is above.
 
 ## Not verified
 
