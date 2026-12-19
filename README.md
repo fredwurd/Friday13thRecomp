@@ -67,7 +67,8 @@ The set has 20 achievements (400 points): finish each night, collect items and
 weapons, light fireplaces, explore the woods and caves, and optional challenges.
 The list is `achievements/friday13threcomp.json` with game id
 `friday13threcomp` and version `>=1.1.0`. RecompLauncher serves the live copy
-for this game, so upload list changes in the RecompLauncher developer hub.
+for this game. Send list changes through the RecompLauncher List Builder; the
+team checks them before they go live.
 
 Loading a save state or using rewind marks later unlocks as Casual. They are
 kept, but do not count on leaderboards.

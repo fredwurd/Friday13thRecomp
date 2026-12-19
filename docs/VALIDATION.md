@@ -294,10 +294,10 @@ Not verified for achievements:
 - Save-state load and rewind callbacks were checked in `cyc_sdl.c` and by the
   synthetic state-load test. Headless `--load-state` was run with real ROM
   states in this pass; engine rewind was not run.
-- The live list is not published. The list is in the RecompLauncher List
+- The achievements list is not live yet. It is in the RecompLauncher List
   Builder with the status "With the Team": the team is checking it before it
-  goes live. Testing loads this draft list instead of the live list (7 of 20
-  unlocked so far), so players do not see live achievements yet.
+  goes live. List Builder testing loads the draft list in place of the live
+  list.
 
 ## Release package
 
