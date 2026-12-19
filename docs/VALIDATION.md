@@ -178,11 +178,16 @@ for testing; release packages refuse it).
   and closed the in-game menu (`[cyc ui] f=2765 menu open`, `menu closed`).
   The Xbox One S Controller itself is not yet tested.
 
-## Recomp Achievements (2026-12-19, version 1.1.0)
+## Recomp Achievements (2026-12-19, version 1.1.1)
 
 SDK: `rl-achievements/` submodule pinned to
 `3b95f14d195a56e24cc12608d52b408398bd561a`, added to CMake and linked into
-`Friday13thRecomp`. Catalog id: `friday13threcomp`. Game version: `1.1.0`.
+`Friday13thRecomp`. Catalog id: `friday13threcomp`. Game version: `1.1.1`.
+Version 1.1.1 ships the achievement watcher timing fixes recorded below. The
+headless and QA three-day runs below were captured on the `c3e307f` watcher
+before the version bump to 1.1.1. After the bump, the windowed target and the
+packaged release executable were checked at version 1.1.1 with the fake
+launcher and Test Mode.
 
 List: `achievements/friday13threcomp.json` parses as JSON with 20 unique
 achievements (ids 1-20), 400 points total, `source: "events"`, game
@@ -272,7 +277,7 @@ Windowed target (`build_windowed`, linked with the SDK):
 - Test Mode with `local/route_b.txt`, 1,800 frames: unlocks
   `arrive_at_camp`, no `PROBLEM`, exit 0.
 - Fake named-pipe launcher with `local/route_b.txt`, 1,800 frames: received
-  `hello` (`game: friday13threcomp`, `version: 1.1.0`, `memory: false`),
+  `hello` (`game: friday13threcomp`, `version: 1.1.1`, `memory: false`),
   `list_ok` (0 rules, 0 boards, no presence) and `event` `arrive_at_camp` at
   frame 1730 (windowed host counter; the headless frame log shows the first
   play-mode frame at 1728). Exit 0. An events list sends `event`; the
@@ -296,13 +301,13 @@ Not verified for achievements:
 
 ## Release package
 
-`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.1.0`
-built `release/Friday13thRecomp-v1.1.0-Windows-x64.zip` with 54 entries.
+`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.1.1`
+built `release/Friday13thRecomp-v1.1.1-Windows-x64.zip` with 54 entries.
 The zip contains no `.nes` file, generated C, saves, state files, logs,
 `config.ini` or PDB. Its `README.md`, `LICENSE`, `recomplauncher.json` and
 the RecompAchievements, rcheevos and cJSON license files match the repository
 files. The package is built from this 2026-12-19 validation record. The
-release executable reports version 1.1.0 when it connects to a fake launcher.
+release executable reports version 1.1.1 when it connects to a fake launcher.
 The built-in launcher window was not rechecked in this pass; the 1.0.1
 launcher check is above.
 
