@@ -299,7 +299,15 @@ Not verified for achievements:
   goes live. List Builder testing loads the draft list in place of the live
   list.
 
-## Cheat menu (2026-12-20, version 1.1.1)
+## Cheat menu (2026-12-20, version 1.2.0)
+
+Version 1.2.0 is the release version for the cheat menu. The cheat menu code
+was committed as `64a89b0` while the version was still 1.1.1. The bump to
+1.2.0 changes only the CMake version, the README package names and this
+record. The gameplay QA below ran on the committed 1.1.1 tree before the
+bump. After the bump, the packaged release executable was checked at version
+1.2.0 with the fake named-pipe launcher and Test Mode, and the `build_qa`
+target was rebuilt at 1.2.0 for one cheat menu toggle.
 
 The in-game runtime menu now has a game-defined **Cheats** section between
 Controls and Mods. `f13_cheats.c` holds the session state and the rows;
@@ -380,6 +388,13 @@ frames stepped, `RL_ACH_TEST=achievements/friday13threcomp.json`):
 - Both QA scripts were rerun after the audit fixes (mode guard, frame-end
   callback, shared RAM header, disabled Give all items row) and passed with
   the results above.
+- Version 1.2.0 QA build (`build_qa` rebuilt at 1.2.0 after the version
+  bump): `local/explore/base.state` loaded at QA frame 1168 (mode 1, health
+  32). Poking health to 12 and stepping 2 frames kept health 12. Opening the
+  menu and entering Cheats showed the four rows with Infinite health Off.
+  Accept set it to On; after closing the menu and stepping 3 frames, health
+  was 32 at QA frame 1175. The before/after UI screenshots showed Off, then
+  On with `Saved` below the section.
 
 ### Real-gameplay QA pass (2026-12-20, `build_qa`, TCP, stepped frames)
 
@@ -497,21 +512,24 @@ Not verified for cheats:
   (bullets above). The pickup used the setup poke of `$051F`/`$0520`; a
   natural floor-item pickup without that poke was not run.
 - Save-state load with a cheat active and netplay blocking were not run.
-- Version remains 1.1.1. The earlier 1.1.1 zip did not contain the cheat
-  menu; the 1.1.1 release package is rebuilt from this validation record.
+- The cheat menu gameplay QA above ran on the committed 1.1.1 tree
+  (`64a89b0`), not on the 1.2.0 package; the gameplay code is the same.
 
 ## Release package
 
-`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.1.1`
-built `release/Friday13thRecomp-v1.1.1-Windows-x64.zip` from the 2026-12-20
-cheat menu commit; `BUILD.json` records that commit with `dirty: false`.
+`tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.2.0`
+built `release/Friday13thRecomp-v1.2.0-Windows-x64.zip` from the committed
+2026-12-20 version bump tree (cheat menu commit `64a89b0` plus the bump to
+1.2.0). It replaces the 1.1.1 package. `BUILD.json` records that version bump
+commit with `dirty: false`, because the package was built from a clean tree.
 The zip contains no `.nes` file, generated C, saves, state files, logs,
 `config.ini` or PDB. Its `README.md`, `LICENSE`, `recomplauncher.json`,
 `docs/VALIDATION.md` and the RecompAchievements, rcheevos and cJSON license
 files match the repository files. The package is built from this 2026-12-20
-validation record. The release executable reports version 1.1.1 when it
-connects to a fake launcher. The built-in launcher window was not rechecked
-in this pass; the 1.0.1 launcher check is above.
+validation record. The release executable reports version 1.2.0 when it
+connects to a fake launcher, and Test Mode with `local/route_b.txt` unlocks
+`arrive_at_camp` with no `PROBLEM` line. The built-in launcher window was not
+rechecked in this pass; the 1.0.1 launcher check is above.
 
 ## Not verified
 
