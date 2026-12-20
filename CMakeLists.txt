@@ -21,11 +21,10 @@ set(F13_EXTRA_ARGS)
 if(F13_HEADLESS)
     list(APPEND F13_EXTRA_ARGS HEADLESS)
 endif()
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/f13_host.c" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/f13_achievements.c")
-    list(APPEND F13_EXTRA_ARGS HOST_EXTRAS
-        "${CMAKE_CURRENT_SOURCE_DIR}/f13_host.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/f13_achievements.c")
-endif()
+list(APPEND F13_EXTRA_ARGS HOST_EXTRAS
+    "${CMAKE_CURRENT_SOURCE_DIR}/f13_host.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/f13_achievements.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/f13_cheats.c")
 
 include("${NESRECOMP_ROOT}/runner/cyc/project.cmake")
 nesrecomp_add_cycle_game(Friday13thRecomp

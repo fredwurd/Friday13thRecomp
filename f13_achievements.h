@@ -14,6 +14,9 @@ void f13_ach_power_on(void);
 void f13_ach_frame(void);
 void f13_ach_state_loaded(void);
 
+/* Mark the rest of the session Casual because a cheat was enabled or applied. */
+void f13_ach_cheat_used(void);
+
 #ifdef __cplusplus
 }
 #endif

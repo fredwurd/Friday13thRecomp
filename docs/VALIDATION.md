@@ -299,17 +299,219 @@ Not verified for achievements:
   goes live. List Builder testing loads the draft list in place of the live
   list.
 
+## Cheat menu (2026-12-20, version 1.1.1)
+
+The in-game runtime menu now has a game-defined **Cheats** section between
+Controls and Mods. `f13_cheats.c` holds the session state and the rows;
+`f13_host.c` wires `power_on`, `frame_begin`, `frame_end`, `state_loaded` and
+the `menu_items` / `menu_callbacks` host extras. `f13_ram.h` holds the RAM
+addresses and counter limits shared with the achievement watcher. No separate
+hotkey or overlay was added. Rows:
+
+- **Infinite health** (bool): applied before each frame and again in
+  `frame_end`. Refills active health `$0505` and the stored health
+  `$0738-$073D` of counselors whose alive flag `$0748-$074D` bit 7 is clear,
+  and sets the health-bar redraw byte `$0578` when `$0505` changed. A
+  zero-health counselor is not revived. Active play is mode `$0038` = 1
+  (outdoors) or 2 (building/message), health 1-32, 1-15 children left, at most
+  5 other counselors, weapon and counselor 0-5, day 0-2. It stops on the
+  title/setup map (mode 0), game over (`$0504` = `$FF`), ending (`$0522` = 3)
+  and other states outside that window.
+- **Weapon** (choice): Normal (0) turns the override off; Torch, Knife, Axe,
+  Rock, Machete and Pitchfork (1-6) force `$0506` to 0-5 and set the weapon
+  icon redraw byte `$057B` when the value changes.
+- **Give all items** (action): the row's `is_enabled` callback disables it
+  outside active play. During active play it sets lighter `$0517` = 1,
+  flashlight `$0518` = 1, vitamins `$0519` = 9, key `$051A` = 1, sweater
+  `$051B` = 1, sets the key/flashlight progress bits (`$051F` bit `$80`,
+  `$0520` bit `$01`) without changing other bits, and sets the item HUD
+  refresh byte `$05BA`. It does not call the game's item-icon routine
+  (`$89C2`); the ROM calls that routine on building entry (`$E911`), a
+  pickup (`$EAB5`), CURE (`$EB18`) and CHANGE (`$EB8C`), not when SELECT
+  enters the action panel. Pressing it again when everything is already full
+  writes nothing.
+- **Reset cheats** (action): turns off infinite health and the weapon
+  override. Items already given stay.
+
+Cheats are not persisted to `config.ini` or save states, and `power_on` clears
+them. Enabling a cheat or changing items calls `f13_ach_cheat_used()`, which
+calls `rl_ach_casual("cheats")` once per power-on session (through the real
+SDK in the live check below). The engine's netplay guard disables game rows
+when a net match is active; this single-player title was not tested online.
+
+Focused test (`tests/test_cheats.c` compiled with the MSYS2 UCRT64 C compiler,
+`-DCYC_WITH_RECOMP_UI`, stubbed RAM/SDK, and including the real
+`f13_achievements.c`): `PASS: all 82 cheat checks passed`. It covers title,
+setup-map (mode 0), building-mode (mode 2), game-over and ending handling;
+health refill before the frame and at frame end, stored-slot refill, dead-slot
+skip, no revival at health 0, and turn-off; weapon mapping, reapplication,
+Normal off and invalid values; item grants, progress-bit preservation,
+quiet repeats and game-over rejection; reset and power-on; one Casual mark per
+session and a new mark after power-on; and all four menu rows, contiguous
+0-6 choice range, keys, callbacks, disabled Give all items outside play,
+action results and Casual marking. The existing `tests/test_achievements.c`
+still reports `PASS: all achievement transitions passed`.
+
+All four build directories (`build_headless`, `build_windowed`, `build_qa`,
+`build_release`) were rebuilt from this tree and linked with exit 0.
+
+Live QA check (`build_qa`, TCP, `local/explore/base.state` at frame 1,168, QA
+frames stepped, `RL_ACH_TEST=achievements/friday13threcomp.json`):
+
+- Opening the runtime menu showed the section list with Cheats between
+  Controls and Mods. Entering it showed the four rows with readable labels,
+  descriptions and values. UI screenshots were reviewed; none are kept in
+  the repository.
+- Infinite health: active health 12 went to 32 and `$0578` became 1 when the
+  row was toggled. On the next check with a different state, health 8 and
+  stored counselor-1 health 5 went back to 32 after 3 real frames.
+- Weapon: right/left changed Normal -> Torch -> Knife -> Torch with `$0506`
+  0/1 and `$057B` = 1. A separate run selected Machete (weapon 4) with five
+  right presses, and `$0506` returned to 4 after the game/host had been set to
+  2 and 3 real frames ran.
+- Give all items: returned `[1, 1, 9, 1, 1]` for `$0517-$051B`, set progress
+  bits `$051F` = `$80` and `$0520` = `$01`, set `$05BA` = 1, and the menu
+  status showed `Done`.
+- Reset cheats: both rows returned to Off/Normal. After closing the menu and
+  poking health 13 and weapon 4, both stayed unchanged through 20 frames; in
+  the frame run, health 9 and weapon 3 stayed unchanged through 3 frames.
+- Test Mode logged exactly one `From now on unlocks count as Casual (cheats)`
+  line per QA session even though several cheat changes were made.
+- Both QA scripts were rerun after the audit fixes (mode guard, frame-end
+  callback, shared RAM header, disabled Give all items row) and passed with
+  the results above.
+
+### Real-gameplay QA pass (2026-12-20, `build_qa`, TCP, stepped frames)
+
+These checks drove the real game from saved states in `local/explore/` with
+memory reads and game screenshots. Temporary scripts and screenshots were
+deleted; none are kept in the repository.
+
+- **Real hit with Infinite health on**: `day1_fight_bar16.state` (QA frame
+  109481, building 7 room 24, day 1, counselor 4, HP 28, Jason HP bar 16,
+  `$05B1` 80) with no input. A control run in a fresh QA process took the
+  first Jason hit at QA frame 109572: health 28 -> 20 (8 damage), hit stun
+  `$0488` 0 -> 64, and hit-flash flag `$0470` bit 0 alternated 0/1 on the
+  following frames while stun counted down 63, 62, .... In a second fresh
+  process, toggling Infinite health raised health 28 -> 32 (`$0578` = 1)
+  before the run. The same hit landed at frame 109572: `$0488` 0 -> 64 and
+  `$0470` bit 0 alternated 0/1 as in the control, while active health stayed
+  32 at every frame boundary and stored health stayed 32. During the stepped
+  run `$0578` became 1 only at the hit frame, showing the frame-end refill.
+- **Forced weapon**: `day1_fight_bar16.state` (default weapon `$0506` = 3,
+  Rock). The menu's Weapon row was set to Pitchfork (six right presses):
+  `$0506` became 5 and `$057B` = 1. Closing the menu and stepping one frame
+  kept `$0506` = 5. A fight loop dodged Jason's attack state and pressed B
+  when he was vulnerable. The first new throw (QA frame 109739) and the
+  second made slot 1 state 1 with type `$0479` = 13 and sprite byte
+  `$0309` = `$36`, the Pitchfork projectile. On the third throw (B press at
+  frame 110132; slot 1 state 1 at frame 110134) the projectile hit at frame
+  110145: `$05B1` 80 -> 81, Jason HP bar `$051C` 16 -> 15, player health
+  unchanged at 28, and `$0506` remained 5.
+- **Granted item use**: `tmp_b15rm_14.state` (building 15 big cabin,
+  location 14/fireplace, day 1, counselor 4, no items, `$0521` = 0). Give all
+  items set `$0517-$051B` = [1, 1, 9, 1, 1]; after closing the menu and
+  stepping, frame 16 (QA frame 92530) incremented the fireplace count `$0521`
+  0 -> 1 and set building-15 claim byte `$0696` to `$10`, the counselor-4
+  mask from `$EF5F`. The lighter stayed in the inventory. No gameplay input
+  was sent; the room-14 fireplace routine (`$E982`) lit it once.
+- **HUD item icons on the Change screen**: `cabin6_changed.state` (cabin 6
+  room 20, QA frame 2312, active counselor 5, other counselor 0 with stored
+  health 30, no items). Give all items set `$0517-$051B` = [1, 1, 9, 1, 1],
+  `$051F` = `$80`, `$0520` = `$01` and `$05BA` = 1. OAM slots 11-22 stayed
+  hidden (Y = `$F8`) while the runtime menu was open, after closing it and
+  stepping 2 frames, and after pressing SELECT to enter the action menu
+  (`$0420` 10 -> 11, cursor 0). The vitamin count became 9 on the HUD when
+  `$05BA` was consumed, but the four item icon sprites were still hidden.
+  Two DOWN taps moved the cursor to CURE (`$05A5` = 2); A ran CURE: vitamins
+  `$0519` 9 -> 8, the other counselor's stored health `$0738` 30 -> 32, and
+  `$0420` returned to 10. The CURE handler's `$89C2` call then filled OAM
+  slots 11-22: tiles `$D3-$D6` at X `$B8/$C0`, Y `$A7/$AF` (lighter, slots
+  11-14); `$E7-$EA` at X `$D8/$E0`, Y `$A7/$AF` (vitamins, slots 15-18);
+  `$DF-$E0` at X `$B8/$C0`, Y `$CB` (key, slots 19-20); `$E5-$E6` at X
+  `$D8/$E0`, Y `$CB` (flashlight, slots 21-22). The before/after screenshots
+  showed empty icon boxes and count 9 before CURE, then all four icons with
+  count 8 after CURE. SELECT alone does not redraw the icons; the CURE
+  action on that screen does.
+- **HUD item icons after a pickup (TAKE)**: `scan_dest_0_4_8_to_0_4.state`
+  (building 19 room 0, `$05A2` = 1, QA frame 91252, hint 2, health 18,
+  counselor 4, no items, `$051F` = 0, `$0520` = 0). No saved state had a
+  floor item, so the run poked `$051F` = `$05` and `$0520` = `$06` before
+  the menu action, to make the building-19 `$05A2` = 6 Torch drop eligible
+  on entry. Give all items then set `$0517-$051B` = [1, 1, 9, 1, 1] and
+  progress bytes `$051F` = `$85`, `$0520` = `$07`; OAM slots 11-22 stayed
+  hidden (Y = `$F8`). Holding UP moved `$05A2` 1 -> 5; after a 60-frame
+  wait, an 8-frame DOWN tap moved `$05A2` 5 -> 6, where the room spawn put
+  the Torch in item slot 0 (`$06F4` = 1, `$06F6` = 4, `$06F8` = `$80`,
+  `$06FA` = 0, `$06FC` = `$A0`, `$05A8` = 8; read at QA frame 91434). OAM
+  slots 11-22 were still hidden. SELECT entered the action menu (`$0420`
+  10 -> 11, cursor `$05A5` = 0) without redrawing the icons; three DOWN
+  taps moved the cursor to 1, 2, 3 (TAKE), and A ran TAKE: the snapshot at
+  QA frame 91491 showed `$0420` back at 10, item state `$06F4` 1 -> 0,
+  weapon `$0506` 3 -> 0 (Torch), claim byte `$068C` 0 -> `$10`
+  (counselor-4 mask), and `$89C2` filling OAM slots 11-22 with the four
+  icon tiles and positions listed in the CURE check above. The screenshots
+  showed empty icon boxes with the Torch on the floor, then all four icons
+  after TAKE.
+- **HUD item icons after CHANGE**: `cabin6_changed.state` (same state as the
+  CURE check: building 6 room 0, `$05A2` = 20, QA frame 2312, hint 0,
+  active counselor 5, other counselor 0, health 32, no items). Give all
+  items set `$0517-$051B` = [1, 1, 9, 1, 1] and `$051F` = `$80`, `$0520` =
+  `$01`; OAM slots 11-22 stayed hidden. SELECT entered the action menu
+  (`$0420` 10 -> 11, cursor 0); A ran CHANGE: active `$0507` 5 -> 0, other
+  `$05A6` 0 -> 5, health `$0505` 32 -> 30 (stored health of counselor 0),
+  live items `$0517-$051B` became [0, 0, 0, 0, 0], `$05BA` became 1, and
+  `$0420` returned to 10 within 26 stepped frames after the A tap. OAM
+  slots 11-22 stayed hidden. Give all items again (now active counselor 0)
+  set `$0517-$051B` = [1, 1, 9, 1, 1] and `$051F` = `$80`, `$0520` = `$01`,
+  with OAM slots 11-22 still hidden. SELECT then A ran a second CHANGE:
+  active `$0507` 0 -> 5, other `$05A6` 5 -> 0, health `$0505` 30 -> 32,
+  live items `$0517-$051B` were [1, 1, 9, 1, 1], `$05BA` became 1, and
+  `$0420` returned to 10 within 26 stepped frames; `$89C2` then filled OAM
+  slots 11-22 with the same four icon tiles and positions as the CURE check
+  above. The screenshots showed empty icon boxes before CHANGE and after
+  the first CHANGE, then all four icons after the second CHANGE.
+- **HUD item icons on building entry**: `a6_b15door.state` (outdoors, area 6
+  screen 4, QA frame 92195, x = 111, y = 207, health 18, counselor 4).
+  Outdoors OAM slots 11-18 held the cabin-front sprite tiles `$43-$44`,
+  `$4D-$4E`, `$4F-$50`, `$51-$52` at Y `$B0-$C7`, and slots 19-22 were
+  hidden (Y = `$F8`, tiles `$84-$87`). Give all items set
+  `$0517-$051B` = [1, 1, 9, 1, 1] and `$051F` = `$80`, `$0520` = `$01`;
+  after closing the menu and stepping 2 frames, slots 11-18 still held the
+  cabin-front tiles and slots 19-22 held non-icon sprites `$84-$87` at
+  X `$D4/$CC`, Y `$AF/$B7`; no item icons appeared. Holding UP entered
+  building 15 room 0, `$05A2` = 1, hint 2, `$0420` = 10 (read at QA frame
+  92278); items stayed [1, 1, 9, 1, 1], and OAM slots 11-22 then held the
+  four icon tiles and positions listed in the CURE check above. The
+  screenshots showed the cabin door outdoors with no item icons, then the
+  room with all four icons.
+
+Not verified for cheats:
+
+- A full playthrough with a cheat enabled was not run. The real-hit check
+  covered one Jason cabin contact hit (8 damage) with frame-end restoration;
+  zombies, wolves, traps, alarm damage, Jason's thrown axe and other damage
+  paths were checked by RAM values and ROM inspection only.
+- Item-icon redraw was checked on all four paths: CURE and CHANGE on the
+  Change screen (cabin 6 action menu), TAKE pickup, and building entry
+  (bullets above). The pickup used the setup poke of `$051F`/`$0520`; a
+  natural floor-item pickup without that poke was not run.
+- Save-state load with a cheat active and netplay blocking were not run.
+- Version remains 1.1.1. The earlier 1.1.1 zip did not contain the cheat
+  menu; the 1.1.1 release package is rebuilt from this validation record.
+
 ## Release package
 
 `tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.1.1`
-built `release/Friday13thRecomp-v1.1.1-Windows-x64.zip` with 54 entries.
+built `release/Friday13thRecomp-v1.1.1-Windows-x64.zip` from the 2026-12-20
+cheat menu commit; `BUILD.json` records that commit with `dirty: false`.
 The zip contains no `.nes` file, generated C, saves, state files, logs,
-`config.ini` or PDB. Its `README.md`, `LICENSE`, `recomplauncher.json` and
-the RecompAchievements, rcheevos and cJSON license files match the repository
-files. The package is built from this 2026-12-19 validation record. The
-release executable reports version 1.1.1 when it connects to a fake launcher.
-The built-in launcher window was not rechecked in this pass; the 1.0.1
-launcher check is above.
+`config.ini` or PDB. Its `README.md`, `LICENSE`, `recomplauncher.json`,
+`docs/VALIDATION.md` and the RecompAchievements, rcheevos and cJSON license
+files match the repository files. The package is built from this 2026-12-20
+validation record. The release executable reports version 1.1.1 when it
+connects to a fake launcher. The built-in launcher window was not rechecked
+in this pass; the 1.0.1 launcher check is above.
 
 ## Not verified
 

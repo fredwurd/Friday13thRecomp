@@ -18,6 +18,7 @@
 #include "f13_achievements.h"
 
 #include "cyc_mod.h"
+#include "f13_ram.h"
 #include "rl_achievements.h"
 
 #include <stdbool.h>
@@ -28,28 +29,6 @@
 #ifndef CYC_BUILD_VERSION
 #define CYC_BUILD_VERSION "development"
 #endif
-
-#define F13_RAM_MODE 0x0038u
-#define F13_RAM_BASE 0x0500u
-#define F13_RAM_LENGTH 0x23u
-
-/* Offsets within the $0500-$0522 window. */
-#define F13_RAM_CHILDREN 0x03u         /* $0503 */
-#define F13_RAM_OTHER_COUNSELORS 0x04u /* $0504 */
-#define F13_RAM_HEALTH 0x05u           /* $0505 */
-#define F13_RAM_WEAPON 0x06u           /* $0506 */
-#define F13_RAM_COUNSELOR 0x07u        /* $0507 */
-#define F13_RAM_ZOMBIE_KILLS 0x16u     /* $0516 */
-#define F13_RAM_LIGHTER 0x17u          /* $0517 */
-#define F13_RAM_FLASHLIGHT 0x18u       /* $0518 */
-#define F13_RAM_VITAMINS 0x19u         /* $0519 */
-#define F13_RAM_KEY 0x1Au              /* $051A */
-#define F13_RAM_SWEATER 0x1Bu          /* $051B */
-#define F13_RAM_JASON_HP 0x1Cu         /* $051C */
-#define F13_RAM_WOODS_ENTRIES 0x1Du    /* $051D */
-#define F13_RAM_CAVE_ENTRIES 0x1Eu     /* $051E */
-#define F13_RAM_FIREPLACES 0x21u       /* $0521 */
-#define F13_RAM_DAY 0x22u              /* $0522 */
 
 enum {
     CORE_LIGHTER = 1u << 0,
@@ -106,33 +85,29 @@ static void read_ram(uint8_t *ram)
 
 static void read_snapshot(Snapshot *s, const uint8_t *ram)
 {
-    s->hp = ram[F13_RAM_HEALTH];
-    s->day = ram[F13_RAM_DAY];
-    s->other = ram[F13_RAM_OTHER_COUNSELORS];
-    s->children = ram[F13_RAM_CHILDREN];
-    s->counselor = ram[F13_RAM_COUNSELOR];
-    s->weapon = ram[F13_RAM_WEAPON];
-    s->lighter = ram[F13_RAM_LIGHTER];
-    s->flashlight = ram[F13_RAM_FLASHLIGHT];
-    s->vitamins = ram[F13_RAM_VITAMINS];
-    s->key = ram[F13_RAM_KEY];
-    s->sweater = ram[F13_RAM_SWEATER];
-    s->fires = ram[F13_RAM_FIREPLACES];
-    s->woods = ram[F13_RAM_WOODS_ENTRIES];
-    s->caves = ram[F13_RAM_CAVE_ENTRIES];
-    s->kills = ram[F13_RAM_ZOMBIE_KILLS];
-    s->jason_hp = ram[F13_RAM_JASON_HP];
+    s->hp = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_HEALTH)];
+    s->day = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_DAY)];
+    s->other = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_OTHER_COUNSELORS)];
+    s->children = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_CHILDREN)];
+    s->counselor = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_COUNSELOR)];
+    s->weapon = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_WEAPON)];
+    s->lighter = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_LIGHTER)];
+    s->flashlight = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_FLASHLIGHT)];
+    s->vitamins = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_VITAMINS)];
+    s->key = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_KEY)];
+    s->sweater = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_SWEATER)];
+    s->fires = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_FIREPLACES)];
+    s->woods = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_WOODS_ENTRIES)];
+    s->caves = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_CAVE_ENTRIES)];
+    s->kills = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_ZOMBIE_KILLS)];
+    s->jason_hp = ram[F13_RAM_WINDOW_OFFSET(F13_RAM_JASON_HP)];
     s->mode = cyc_mod_peek(F13_RAM_MODE);
 }
 
 static bool plausible_fields(const Snapshot *s)
 {
-    return s->hp <= 32 &&
-           s->other <= 5 &&
-           s->children >= 1 && s->children <= 15 &&
-           s->day <= 2 &&
-           s->counselor <= 5 &&
-           s->weapon <= 5;
+    return f13_ram_fields_ok(s->hp, s->other, s->children, s->day,
+                             s->counselor, s->weapon);
 }
 
 static bool plausible_run(const Snapshot *s)
@@ -367,4 +342,10 @@ void f13_ach_state_loaded(void)
     rl_ach_casual("save_state");
     read_ram(ram);
     baseline(ram);
+}
+
+void f13_ach_cheat_used(void)
+{
+    ensure_sdk();
+    rl_ach_casual("cheats");
 }

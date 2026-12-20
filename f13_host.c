@@ -18,9 +18,13 @@
  *
  * Achievements: f13_achievements.c watches the game's RAM and sends named
  * Recomp Achievements events to RecompLauncher. It does not change the game.
+ *
+ * Cheats: f13_cheats.c adds a session-only Cheats section to the in-game menu.
+ * Nothing changes unless a cheat is turned on or applied there.
  */
 #include "cyc_host_extras.h"
 #include "f13_achievements.h"
+#include "f13_cheats.h"
 
 #ifdef CYC_WITH_SDL
 #include <SDL.h>
@@ -49,13 +53,21 @@ __attribute__((constructor)) static void f13_sdl_hints(void)
 static void host_power_on(void *ctx)
 {
     (void)ctx;
+    f13_cheats_power_on();
     f13_ach_power_on();
 }
 
 static void host_frame_begin(void *ctx)
 {
     (void)ctx;
+    f13_cheats_frame();
     f13_ach_frame();
+}
+
+static void host_frame_end(void *ctx)
+{
+    (void)ctx;
+    f13_cheats_frame_end();
 }
 
 static void host_state_loaded(void *ctx)
@@ -69,7 +81,13 @@ const CycHostExtras *cyc_host_extras(void)
     static const CycHostExtras extras = {
         .power_on = host_power_on,
         .frame_begin = host_frame_begin,
+        .frame_end = host_frame_end,
         .state_loaded = host_state_loaded,
+#ifdef CYC_WITH_RECOMP_UI
+        .menu_items = f13_cheat_menu_items,
+        .menu_item_count = F13_CHEAT_MENU_ITEM_COUNT,
+        .menu_callbacks = &f13_cheat_menu_callbacks,
+#endif
     };
     return &extras;
 }
