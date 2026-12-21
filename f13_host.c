@@ -21,10 +21,19 @@
  *
  * Cheats: f13_cheats.c adds a session-only Cheats section to the in-game menu.
  * Nothing changes unless a cheat is turned on or applied there.
+ *
+ * Rewind restores a snapshot through the same state_loaded hook as a
+ * save-state load. The state browser reports the mode it is in while it
+ * restores, so the achievement watcher can tell a rewind from a save state.
  */
 #include "cyc_host_extras.h"
 #include "f13_achievements.h"
 #include "f13_cheats.h"
+
+#ifdef CYC_WITH_RECOMP_UI
+#include "cyc_state_ui.h"
+#include <string.h>
+#endif
 
 #ifdef CYC_WITH_SDL
 #include <SDL.h>
@@ -70,10 +79,24 @@ static void host_frame_end(void *ctx)
     f13_cheats_frame_end();
 }
 
+static bool host_state_is_rewind(void)
+{
+#ifdef CYC_WITH_RECOMP_UI
+    char status[256];
+    cyc_state_ui_status(status, sizeof(status));
+    return strstr(status, "\"state_panel\":\"rewind\"") != NULL;
+#else
+    return false;
+#endif
+}
+
 static void host_state_loaded(void *ctx)
 {
     (void)ctx;
-    f13_ach_state_loaded();
+    if (host_state_is_rewind())
+        f13_ach_rewind_loaded();
+    else
+        f13_ach_state_loaded();
 }
 
 const CycHostExtras *cyc_host_extras(void)

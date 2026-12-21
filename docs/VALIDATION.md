@@ -515,6 +515,89 @@ Not verified for cheats:
 - The cheat menu gameplay QA above ran on the committed 1.1.1 tree
   (`64a89b0`), not on the 1.2.0 package; the gameplay code is the same.
 
+## Casual marker on the Cheats page (2026-12-21)
+
+The Cheats page has a new first row, **Unlocks** (`f13.cheats.casual`), a
+read-only marker that says when cheats, save states or rewind made Recomp
+Achievements unlocks Casual for this session. `f13_achievements.c` records
+the reasons in a power-on session mask (`F13AchCasual`): cheats (1), save
+state (2) and rewind (4). `f13_ach_casual_reasons()` returns the mask and
+`f13_ach_power_on()` clears it. `f13_ach_state_loaded()` sends reason
+`save_state` and `f13_ach_rewind_loaded()` sends reason `rewind`; both call
+`rl_ach_save_loaded()`, send `rl_ach_casual()` and refresh the tracker
+baseline. `f13_ach_cheat_used()` adds the cheats bit. Reset cheats does not
+clear the marker.
+
+The marker is a disabled `RECOMP_RUNTIME_UI_CHOICE` row with eight values
+indexed by the mask: `Ranked`, `Casual: cheats`, `Casual: save state`,
+`Casual: cheats, save state`, `Casual: rewind`, `Casual: cheats, rewind`,
+`Casual: save state, rewind` and `Casual: cheats, save state, rewind`. Its
+`is_enabled` and `set_value` callbacks return 0, so Accept and Left/Right do
+not change it.
+
+Rewind restores a snapshot through the same engine `state_loaded` hook as a
+save-state load. `f13_host.c` tells them apart by reading the state panel
+mode with `cyc_state_ui_status()` while the restore runs: the rewind browser
+reports `"state_panel":"rewind"`. Without recomp-ui (headless), every state
+load takes the save-state path.
+
+Focused tests (MSYS2 UCRT64 GCC, `-Wall -Wextra`):
+
+- `tests/test_cheats.c` with the real `f13_achievements.c`, `f13_host.c` and
+  `-DCYC_WITH_RECOMP_UI` (stub for `cyc_state_ui_status()`):
+  `PASS: all 101 cheat checks passed` (up from 82).
+  New checks cover the marker row, its key, type and eight choices, the
+  read-only callbacks, the marker value after menu cheat changes, the
+  save-state and rewind reasons, the combined reasons, reset cheats keeping
+  the marker, power-on clearing it, the reasons sent for save-state and
+  rewind, and the host routing of the `rewind` panel mode to reason `rewind`
+  and the `states` and `closed` modes to reason `save_state`.
+- `tests/test_achievements.c`: `PASS: all achievement transitions passed`,
+  with added checks for the `save_state`, `rewind` and `cheats` reasons, a
+  rewind baseline that emits no old events, live events after rewind, and
+  power-on clearing the reasons.
+
+`build_qa` and `build_headless` were rebuilt from this tree and linked with
+exit 0.
+
+Live QA (`build_qa`, TCP, paused, stepped frames, `RL_ACH_TEST`): a fresh
+process stepped 30 frames from power-on with no state load. Opening the menu
+and entering Cheats showed the `Unlocks` row as `Ranked` with the marker
+description, and Infinite health `Off`. Accept on the marker and Right did
+nothing: the UI screenshots before and after were pixel-identical. Toggling
+Infinite health On showed `Casual: cheats` and `Saved`; Off kept
+`Casual: cheats`. After closing the menu, loading `local/explore/base.state`
+through TCP `load_state` and stepping 16 frames, Cheats showed
+`Casual: cheats, save state`. F8 opened the rewind panel (`rewind_count` 6);
+Left chose an earlier moment and Return resumed it at QA frame 1185. The
+panel closed and Cheats showed
+`Casual: cheats, save state, rewind`. The Test Mode log recorded, in order,
+`From now on unlocks count as Casual (cheats)`, then `Save loaded` and
+`... (save_state)`, then `Save loaded` and `... (rewind)`. UI screenshots
+were reviewed outside the repository and were deleted.
+
+F7 save-state slot browser check (same day, `build_qa`, TCP, paused, stepped
+frames, `RL_ACH_TEST`): a fresh process stepped 30 frames from power-on with
+no input, state load or cheat. F7 opened the save-state browser (state
+panel `states`) at frame 30, and S saved slot 01
+(`build_qa/saves/Friday the 13th (USA).slot01.cycstate` and its `.thumb`
+file). Escape closed the browser without loading a state; the Test Mode log
+had no Casual line at this point. After stepping 60 frames to frame 90, F7
+reopened the browser and Return loaded slot 01: the log recorded
+`Save loaded` and one `From now on unlocks count as Casual (save_state)`, with
+no cheats or rewind line, and the game returned to frame 30 (`State loaded`).
+Opening the runtime menu and entering Cheats showed the `Unlocks` row as
+`Casual: save state` with Infinite health `Off`. The state panel was in
+`states` mode when the load ran (not `rewind`), so the host took the
+save-state path. The slot files and screenshot were deleted.
+
+Not verified for the Casual marker:
+
+- The marker was not checked inside RecompLauncher; Test Mode was used. The
+  reasons sent on the pipe are the same calls.
+- The headless host has no rewind panel; only the save-state reason path
+  exists there.
+
 ## Release package
 
 `tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.2.0`

@@ -66,6 +66,7 @@ static RunState g_run;
 static bool g_have_prev;
 static bool g_pending_start;
 static bool g_sdk_ready;
+static unsigned g_casual;
 
 static void ensure_sdk(void)
 {
@@ -320,6 +321,7 @@ void f13_ach_power_on(void)
     memset(&g_run, 0, sizeof g_run);
     g_have_prev = false;
     g_pending_start = false;
+    g_casual = F13_ACH_CASUAL_NONE;
 }
 
 void f13_ach_frame(void)
@@ -333,19 +335,36 @@ void f13_ach_frame(void)
     track(ram);
 }
 
-void f13_ach_state_loaded(void)
+static void state_restored(const char *reason, F13AchCasual casual)
 {
     uint8_t ram[F13_RAM_LENGTH];
 
     ensure_sdk();
     rl_ach_save_loaded();
-    rl_ach_casual("save_state");
+    rl_ach_casual(reason);
+    g_casual |= (unsigned)casual;
     read_ram(ram);
     baseline(ram);
+}
+
+void f13_ach_state_loaded(void)
+{
+    state_restored("save_state", F13_ACH_CASUAL_SAVE_STATE);
+}
+
+void f13_ach_rewind_loaded(void)
+{
+    state_restored("rewind", F13_ACH_CASUAL_REWIND);
 }
 
 void f13_ach_cheat_used(void)
 {
     ensure_sdk();
+    g_casual |= F13_ACH_CASUAL_CHEATS;
     rl_ach_casual("cheats");
+}
+
+F13AchCasual f13_ach_casual_reasons(void)
+{
+    return (F13AchCasual)g_casual;
 }

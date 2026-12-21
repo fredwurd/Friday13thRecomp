@@ -16,6 +16,7 @@ static int event_count;
 static int checked;
 static int save_loaded_calls;
 static int casual_calls;
+static char casual_reason[32];
 
 uint8_t cyc_mod_peek(uint16_t address)
 {
@@ -50,7 +51,11 @@ void rl_ach_event(const char *name)
 }
 
 void rl_ach_save_loaded(void) { save_loaded_calls++; }
-void rl_ach_casual(const char *reason) { (void)reason; casual_calls++; }
+void rl_ach_casual(const char *reason)
+{
+    casual_calls++;
+    snprintf(casual_reason, sizeof casual_reason, "%s", reason ? reason : "");
+}
 void rl_ach_shutdown(void) {}
 
 static int failures;
@@ -184,6 +189,7 @@ static void test_state_load(void)
     base_ram(0);
     event_count = checked = 0;
     save_loaded_calls = casual_calls = 0;
+    casual_reason[0] = '\0';
     f13_ach_power_on();
     f13_ach_frame();
 
@@ -200,6 +206,11 @@ static void test_state_load(void)
     expect_no_more();
     if (save_loaded_calls != 1 || casual_calls != 1) {
         printf("FAIL: state load did not mark the session Casual\n");
+        failures++;
+    }
+    if (strcmp(casual_reason, "save_state") != 0 ||
+        f13_ach_casual_reasons() != F13_ACH_CASUAL_SAVE_STATE) {
+        printf("FAIL: state load did not record the save_state reason\n");
         failures++;
     }
 
@@ -343,6 +354,69 @@ static void test_pending_cancel_and_children_game_over(void)
     expect_no_more();
 }
 
+static void test_casual_reasons(void)
+{
+    base_ram(0);
+    event_count = checked = 0;
+    save_loaded_calls = casual_calls = 0;
+    casual_reason[0] = '\0';
+    f13_ach_power_on();
+    f13_ach_frame();
+
+    if (f13_ach_casual_reasons() != F13_ACH_CASUAL_NONE) {
+        printf("FAIL: new session starts with no Casual reason\n");
+        failures++;
+    }
+
+    /* A rewind restores an older state: no old events, reason rewind. */
+    base_ram(32);
+    ram[0x0038] = 1;
+    ram[0x0517] = 1;
+    ram[0x0521] = 7;
+    ram[0x0522] = 1;
+    f13_ach_rewind_loaded();
+    f13_ach_frame();
+    expect_no_more();
+    if (save_loaded_calls != 1 || casual_calls != 1 ||
+        strcmp(casual_reason, "rewind") != 0 ||
+        f13_ach_casual_reasons() != F13_ACH_CASUAL_REWIND) {
+        printf("FAIL: rewind did not mark the session Casual with reason rewind\n");
+        failures++;
+    }
+    /* Live progress after the rewind still reports new transitions. */
+    ram[0x051A] = 1;
+    f13_ach_frame();
+    expect("pickup_key");
+    expect_no_more();
+
+    f13_ach_state_loaded();
+    if (casual_calls != 2 || strcmp(casual_reason, "save_state") != 0 ||
+        f13_ach_casual_reasons() !=
+            (F13_ACH_CASUAL_REWIND | F13_ACH_CASUAL_SAVE_STATE)) {
+        printf("FAIL: save-state load adds the save_state reason\n");
+        failures++;
+    }
+
+    f13_ach_cheat_used();
+    if (casual_calls != 3 || strcmp(casual_reason, "cheats") != 0 ||
+        f13_ach_casual_reasons() != F13_ACH_CASUAL_ALL) {
+        printf("FAIL: cheat use adds the cheats reason\n");
+        failures++;
+    }
+
+    /* Frames keep the reasons; power-on clears them. */
+    f13_ach_frame();
+    if (f13_ach_casual_reasons() != F13_ACH_CASUAL_ALL) {
+        printf("FAIL: Casual reasons did not survive a frame\n");
+        failures++;
+    }
+    f13_ach_power_on();
+    if (f13_ach_casual_reasons() != F13_ACH_CASUAL_NONE) {
+        printf("FAIL: power-on did not clear the Casual reasons\n");
+        failures++;
+    }
+}
+
 int main(void)
 {
     test_full_run();
@@ -353,6 +427,7 @@ int main(void)
     test_mid_death_state_load();
     test_game_over_and_retry();
     test_pending_cancel_and_children_game_over();
+    test_casual_reasons();
     if (failures) {
         printf("FAIL: %d checks failed\n", failures);
         return 1;

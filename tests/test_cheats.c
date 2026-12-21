@@ -4,10 +4,12 @@
  * Compile with -DCYC_WITH_RECOMP_UI to include the menu row tests. */
 #include "f13_achievements.h"
 #include "f13_cheats.h"
+#include "cyc_host_extras.h"
 #include "cyc_mod.h"
 #include "rl_achievements.h"
 
 #ifdef CYC_WITH_RECOMP_UI
+#include "cyc_state_ui.h"
 #include "recomp_runtime_ui.h"
 #endif
 
@@ -73,6 +75,16 @@ void rl_ach_casual(const char *reason)
 
 void rl_ach_shutdown(void) {}
 
+#ifdef CYC_WITH_RECOMP_UI
+/* f13_host.c routes state_loaded through the engine state panel mode. */
+static char ui_status[160] = "\"state_panel\":\"closed\"";
+
+void cyc_state_ui_status(char *out, size_t n)
+{
+    snprintf(out, n, "%s", ui_status);
+}
+#endif
+
 static int failures;
 
 static void check(bool ok, const char *name)
@@ -104,6 +116,7 @@ static void base_run(uint8_t hp)
     casual_reason[0] = '\0';
     poke_calls = 0;
     f13_cheats_power_on();
+    f13_ach_power_on();
 }
 
 static void test_title_and_inactive(void)
@@ -294,6 +307,8 @@ static void test_reset(void)
     check(!f13_cheats_infinite_health() && f13_cheats_weapon() == F13_CHEAT_WEAPON_NORMAL,
           "reset clears both cheat choices");
     check(casual_calls == 1, "reset adds no Casual mark");
+    check(f13_ach_casual_reasons() == F13_ACH_CASUAL_CHEATS,
+          "reset cheats keeps the session Casual marker");
     ram[0x0505] = 14;
     ram[0x0506] = 4;
     f13_cheats_frame();
@@ -301,11 +316,78 @@ static void test_reset(void)
           "frame leaves health and weapon alone after reset");
 
     f13_cheats_power_on();
+    f13_ach_power_on();
     check(!f13_cheats_infinite_health() && f13_cheats_weapon() == F13_CHEAT_WEAPON_NORMAL,
           "power-on clears both cheat choices");
+    check(f13_ach_casual_reasons() == F13_ACH_CASUAL_NONE,
+          "power-on clears the session Casual marker");
     f13_cheats_set_infinite_health(true);
     check(casual_calls == 2, "a later power-on session sends Casual again");
+    check(f13_ach_casual_reasons() == F13_ACH_CASUAL_CHEATS,
+          "the new power-on session records the cheats reason");
 }
+
+static void test_casual_reasons(void)
+{
+    base_run(32);
+    check(f13_ach_casual_reasons() == F13_ACH_CASUAL_NONE,
+          "a new session starts with no Casual reason");
+
+    f13_ach_state_loaded();
+    check(casual_calls == 1 && strcmp(casual_reason, "save_state") == 0 &&
+          f13_ach_casual_reasons() == F13_ACH_CASUAL_SAVE_STATE,
+          "save-state load records the save_state reason");
+
+    f13_ach_rewind_loaded();
+    check(casual_calls == 2 && strcmp(casual_reason, "rewind") == 0 &&
+          f13_ach_casual_reasons() ==
+              (F13_ACH_CASUAL_SAVE_STATE | F13_ACH_CASUAL_REWIND),
+          "rewind records the rewind reason");
+
+    f13_cheats_set_infinite_health(true);
+    check(casual_calls == 3 && strcmp(casual_reason, "cheats") == 0 &&
+          f13_ach_casual_reasons() == F13_ACH_CASUAL_ALL,
+          "a cheat adds the cheats reason to the session marker");
+
+    base_run(32);
+    check(f13_ach_casual_reasons() == F13_ACH_CASUAL_NONE,
+          "the next power-on clears all Casual reasons");
+}
+
+#ifdef CYC_WITH_RECOMP_UI
+static void set_ui_status(const char *panel)
+{
+    snprintf(ui_status, sizeof ui_status,
+             "\"state_panel\":\"%s\",\"state_slot\":1,\"rewind_count\":3,"
+             "\"rewind_frame\":1185,\"rewind_enabled\":true", panel);
+}
+
+static void test_host_state_loaded_route(void)
+{
+    const CycHostExtras *x = cyc_host_extras();
+
+    base_run(32);
+    set_ui_status("rewind");
+    x->state_loaded(NULL);
+    check(casual_calls == 1 && strcmp(casual_reason, "rewind") == 0 &&
+          f13_ach_casual_reasons() == F13_ACH_CASUAL_REWIND,
+          "host routes the rewind panel mode to the rewind reason");
+
+    base_run(32);
+    set_ui_status("states");
+    x->state_loaded(NULL);
+    check(casual_calls == 1 && strcmp(casual_reason, "save_state") == 0 &&
+          f13_ach_casual_reasons() == F13_ACH_CASUAL_SAVE_STATE,
+          "host routes the save-state browser mode to the save_state reason");
+
+    base_run(32);
+    set_ui_status("closed");
+    x->state_loaded(NULL);
+    check(casual_calls == 1 && strcmp(casual_reason, "save_state") == 0 &&
+          f13_ach_casual_reasons() == F13_ACH_CASUAL_SAVE_STATE,
+          "host routes a direct state load to the save_state reason");
+}
+#endif
 
 #ifdef CYC_WITH_RECOMP_UI
 static const RecompRuntimeUiItem *find_item(const char *key)
@@ -319,6 +401,7 @@ static const RecompRuntimeUiItem *find_item(const char *key)
 
 static void test_menu_rows(void)
 {
+    const RecompRuntimeUiItem *casual;
     const RecompRuntimeUiItem *health;
     const RecompRuntimeUiItem *weapon;
     const RecompRuntimeUiItem *items;
@@ -327,24 +410,43 @@ static void test_menu_rows(void)
     int value = -1;
 
     base_run(32);
-    check(f13_cheat_menu_item_count == 4, "cheat menu has four rows");
+    check(f13_cheat_menu_item_count == 5, "cheat menu has five rows");
+    casual = find_item("f13.cheats.casual");
     health = find_item("f13.cheats.infinite_health");
     weapon = find_item("f13.cheats.weapon");
     items = find_item("f13.cheats.give_items");
     reset = find_item("f13.cheats.reset");
-    check(health && weapon && items && reset, "all cheat keys are present");
-    if (!health || !weapon || !items || !reset) return;
+    check(casual && health && weapon && items && reset,
+          "all cheat keys including the Casual marker are present");
+    if (!casual || !health || !weapon || !items || !reset) return;
 
-    check(strcmp(health->section, "Cheats") == 0 &&
+    check(f13_cheat_menu_items[0].key &&
+          strcmp(f13_cheat_menu_items[0].key, "f13.cheats.casual") == 0,
+          "the Casual marker is the first row on the Cheats page");
+    check(strcmp(casual->section, "Cheats") == 0 &&
+          strcmp(health->section, "Cheats") == 0 &&
           strcmp(weapon->section, "Cheats") == 0 &&
           strcmp(items->section, "Cheats") == 0 &&
           strcmp(reset->section, "Cheats") == 0,
           "cheat rows share the Cheats section");
-    check(health->type == RECOMP_RUNTIME_UI_BOOL &&
+    check(casual->type == RECOMP_RUNTIME_UI_CHOICE &&
+          health->type == RECOMP_RUNTIME_UI_BOOL &&
           weapon->type == RECOMP_RUNTIME_UI_CHOICE &&
           items->type == RECOMP_RUNTIME_UI_ACTION &&
           reset->type == RECOMP_RUNTIME_UI_ACTION,
-          "cheat row types are bool, choice, action, action");
+          "marker is a choice and cheat row types are bool, choice, action, action");
+    check(casual->minimum == 0 && casual->maximum == 7 && casual->step == 1 &&
+          casual->choice_values == NULL && casual->choice_count == 8 &&
+          casual->choices &&
+          strcmp(casual->choices[0], "Ranked") == 0 &&
+          strcmp(casual->choices[1], "Casual: cheats") == 0 &&
+          strcmp(casual->choices[2], "Casual: save state") == 0 &&
+          strcmp(casual->choices[3], "Casual: cheats, save state") == 0 &&
+          strcmp(casual->choices[4], "Casual: rewind") == 0 &&
+          strcmp(casual->choices[5], "Casual: cheats, rewind") == 0 &&
+          strcmp(casual->choices[6], "Casual: save state, rewind") == 0 &&
+          strcmp(casual->choices[7], "Casual: cheats, save state, rewind") == 0,
+          "marker choices cover Ranked and each Casual reason combination");
     check(weapon->minimum == 0 && weapon->maximum == 6 && weapon->choice_values == NULL,
           "weapon choices use the contiguous 0-6 range");
     check(weapon->choice_count == 7 && weapon->choices &&
@@ -364,9 +466,15 @@ static void test_menu_rows(void)
     if (!cb->get_value || !cb->set_value || !cb->run_action || !cb->is_enabled)
         return;
     check(cb->is_enabled(NULL, items) == 1 && cb->is_enabled(NULL, health) == 1 &&
-          cb->is_enabled(NULL, weapon) == 1 && cb->is_enabled(NULL, reset) == 1,
-          "menu rows are enabled during active play");
+          cb->is_enabled(NULL, weapon) == 1 && cb->is_enabled(NULL, reset) == 1 &&
+          cb->is_enabled(NULL, casual) == 0,
+          "cheat rows are enabled during active play and the marker is read-only");
 
+    check(cb->get_value(NULL, casual, &value) && value == 0,
+          "Casual marker starts at Ranked");
+    check(!cb->set_value(NULL, casual, 1) &&
+          cb->get_value(NULL, casual, &value) && value == 0,
+          "the Casual marker cannot be changed");
     check(cb->get_value(NULL, health, &value) && value == 0,
           "infinite health starts off");
     check(cb->set_value(NULL, health, 1), "menu turns infinite health on");
@@ -379,6 +487,16 @@ static void test_menu_rows(void)
           "menu reports Machete");
     check(!cb->set_value(NULL, weapon, 7), "menu rejects weapon index 7");
     check(casual_calls == 1, "menu cheat changes mark Casual once per session");
+    check(cb->get_value(NULL, casual, &value) && value == F13_ACH_CASUAL_CHEATS,
+          "Casual marker reports the cheats reason after a menu cheat change");
+
+    f13_ach_state_loaded();
+    check(cb->get_value(NULL, casual, &value) &&
+          value == (F13_ACH_CASUAL_CHEATS | F13_ACH_CASUAL_SAVE_STATE),
+          "Casual marker adds the save state reason");
+    f13_ach_rewind_loaded();
+    check(cb->get_value(NULL, casual, &value) && value == F13_ACH_CASUAL_ALL,
+          "Casual marker adds the rewind reason");
 
     check(cb->run_action(NULL, items) == 1, "menu gives items during play");
     check(ram[0x0519] == 9 && ram[0x05BA] == 1,
@@ -391,8 +509,11 @@ static void test_menu_rows(void)
 
     base_run(0);
     check(cb->run_action(NULL, items) == 0, "menu item action fails outside play");
-    check(cb->is_enabled(NULL, items) == 0 && cb->is_enabled(NULL, reset) == 1,
+    check(cb->is_enabled(NULL, items) == 0 && cb->is_enabled(NULL, reset) == 1 &&
+          cb->is_enabled(NULL, casual) == 0,
           "menu disables Give all items outside play but keeps Reset available");
+    check(cb->get_value(NULL, casual, &value) && value == 0,
+          "the new session's Casual marker is Ranked again");
 }
 #endif
 
@@ -403,7 +524,9 @@ int main(void)
     test_weapon_override();
     test_give_items();
     test_reset();
+    test_casual_reasons();
 #ifdef CYC_WITH_RECOMP_UI
+    test_host_state_loaded_route();
     test_menu_rows();
 #endif
     if (failures) {

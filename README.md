@@ -55,8 +55,12 @@ supported.
 - **Engine extras:** in-game menu, save states (F7 browser, F8 rewind, F9 load),
   F11 fullscreen, F12 screenshot, hold Tab to fast-forward.
 - **Cheat menu:** open the in-game menu (Escape or RB) and choose **Cheats**:
-  Infinite health, Weapon (Normal, Torch, Knife, Axe, Rock, Machete or
-  Pitchfork), Give all items and Reset cheats. Give all items fills the active
+  Unlocks, Infinite health, Weapon (Normal, Torch, Knife, Axe, Rock, Machete
+  or Pitchfork), Give all items and Reset cheats. **Unlocks** is a read-only
+  session marker: **Ranked** means unlocks can count on leaderboards; after
+  cheats, a save state or rewind it shows **Casual** with the reasons (for
+  example `Casual: cheats, save state`) and stays Casual until the game
+  restarts. Reset cheats does not clear it. Give all items fills the active
   counselor's lighter, flashlight, nine vitamins, key and sweater; the HUD
   item icons redraw after the next pickup, CURE/CHANGE action, or building
   entry (SELECT alone does not redraw them). Cheats last for the current
@@ -79,7 +83,9 @@ for this game. Send list changes through the RecompLauncher List Builder; the
 team checks them before they go live.
 
 Loading a save state, using rewind or using a cheat marks later unlocks as
-Casual. They are kept, but do not count on leaderboards.
+Casual. They are kept, but do not count on leaderboards. The **Unlocks**
+row on the in-game Cheats page shows whether unlocks are Ranked or Casual
+for the session and which of these made them Casual.
 
 To check events without RecompLauncher, use Test Mode. From the repository
 root with a built game:
@@ -122,15 +128,18 @@ Generated code stays in the build folder and is never committed.
   renders at the display's real pixel size (3840x2160 on a 4K display), hooks
   for the achievement watcher and the cheat menu.
 - `f13_achievements.c`, `f13_achievements.h` - watches game RAM and sends
-  Recomp Achievements events.
+  Recomp Achievements events. It records what made unlocks Casual this
+  session (cheats, save state or rewind).
 - `f13_cheats.c`, `f13_cheats.h` - session-only cheat state and the in-game
-  menu rows under **Cheats**. Gameplay changes only when a cheat is used.
+  menu rows under **Cheats**, including the read-only **Unlocks** Casual
+  marker. Gameplay changes only when a cheat is used.
 - `f13_ram.h` - RAM addresses and run-window limits shared by the achievement
   and cheat modules.
 - `achievements/friday13threcomp.json` - the Recomp Achievements events list
   for RecompLauncher.
 - `tests/test_achievements.c` - focused test for the achievement transitions.
-- `tests/test_cheats.c` - focused test for the cheat pokes and menu rows.
+- `tests/test_cheats.c` - focused test for the cheat pokes, menu rows and
+  Casual marker.
 - `recomplauncher.json` - how RecompLauncher installs, sets up and starts the
   game, and the display settings it shows.
 - `tools/verify_rom.py`, `tools/package.ps1` - ROM check and release packaging.

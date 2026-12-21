@@ -4,7 +4,9 @@
  * The host adds a "Cheats" section to recomp-ui's in-game menu. Pokes only
  * run in active play (mode 1 or 2) with the same health and counter limits as
  * the achievement watcher, so they never touch the title/setup map, game-over
- * or ending screens. Cheats are not persisted.
+ * or ending screens. Cheats are not persisted. The first row is a read-only
+ * marker that names what made Recomp Achievements unlocks Casual this session:
+ * cheats, a save-state load or rewind.
  *
  * Addresses are in f13_ram.h; see local/ref/RAM-MAP.md for the full map.
  */
@@ -201,12 +203,32 @@ void f13_cheats_reset(void)
 #define F13_CHEAT_KEY_WEAPON "f13.cheats.weapon"
 #define F13_CHEAT_KEY_GIVE_ITEMS "f13.cheats.give_items"
 #define F13_CHEAT_KEY_RESET "f13.cheats.reset"
+#define F13_CHEAT_KEY_CASUAL "f13.cheats.casual"
 
 static const char *const s_weapon_choices[] = {
     "Normal", "Torch", "Knife", "Axe", "Rock", "Machete", "Pitchfork"
 };
 
+/* One entry per F13AchCasual bitmask value: cheats 1, save state 2, rewind 4. */
+static const char *const s_casual_choices[] = {
+    "Ranked",
+    "Casual: cheats",
+    "Casual: save state",
+    "Casual: cheats, save state",
+    "Casual: rewind",
+    "Casual: cheats, rewind",
+    "Casual: save state, rewind",
+    "Casual: cheats, save state, rewind"
+};
+
 const RecompRuntimeUiItem f13_cheat_menu_items[F13_CHEAT_MENU_ITEM_COUNT] = {
+    {
+        F13_CHEAT_KEY_CASUAL, "Cheats", "Unlocks",
+        "Ranked unlocks count on leaderboards. Cheats, save states or rewind "
+        "make unlocks Casual for this session.",
+        RECOMP_RUNTIME_UI_CHOICE, 0, 7, 1, s_casual_choices,
+        sizeof(s_casual_choices) / sizeof(s_casual_choices[0]), NULL
+    },
     {
         F13_CHEAT_KEY_INFINITE_HEALTH, "Cheats", "Infinite health",
         "Keep every living counselor at 32 health during play. Makes Recomp "
@@ -249,6 +271,10 @@ static int cheat_get_value(void *context, const RecompRuntimeUiItem *item,
 {
     (void)context;
     if (!item || !value_out) return 0;
+    if (key_is(item, F13_CHEAT_KEY_CASUAL)) {
+        *value_out = (int)f13_ach_casual_reasons();
+        return 1;
+    }
     if (key_is(item, F13_CHEAT_KEY_INFINITE_HEALTH)) {
         *value_out = f13_cheats_infinite_health() ? 1 : 0;
         return 1;
@@ -290,6 +316,8 @@ static int cheat_run_action(void *context, const RecompRuntimeUiItem *item)
 static int cheat_is_enabled(void *context, const RecompRuntimeUiItem *item)
 {
     (void)context;
+    /* The Unlocks row is a read-only session marker. */
+    if (key_is(item, F13_CHEAT_KEY_CASUAL)) return 0;
     if (key_is(item, F13_CHEAT_KEY_GIVE_ITEMS)) return f13_cheats_in_play() ? 1 : 0;
     return 1;
 }

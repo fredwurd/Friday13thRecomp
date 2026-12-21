@@ -4,7 +4,8 @@
  * Cheats are applied by the host while a game is in progress. They are not
  * stored in config.ini or save states, and reset when the machine powers on
  * or when Reset cheats is used. Enabling a cheat marks the session Casual for
- * Recomp Achievements.
+ * Recomp Achievements. The Cheats page also has a read-only Unlocks marker
+ * that shows whether cheats, a save state or rewind made the session Casual.
  */
 #pragma once
 
@@ -57,7 +58,7 @@ bool f13_cheats_give_items(void);
 void f13_cheats_reset(void);
 
 #ifdef CYC_WITH_RECOMP_UI
-#define F13_CHEAT_MENU_ITEM_COUNT 4
+#define F13_CHEAT_MENU_ITEM_COUNT 5
 extern const RecompRuntimeUiItem f13_cheat_menu_items[F13_CHEAT_MENU_ITEM_COUNT];
 extern const size_t f13_cheat_menu_item_count;
 extern const RecompRuntimeUiCallbacks f13_cheat_menu_callbacks;
