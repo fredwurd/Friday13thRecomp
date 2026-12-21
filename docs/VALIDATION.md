@@ -602,17 +602,19 @@ Not verified for the Casual marker:
 
 `tools/package.ps1 -Rom "../Friday the 13th (USA).nes" -Version 1.2.0`
 built `release/Friday13thRecomp-v1.2.0-Windows-x64.zip` from the committed
-2026-12-20 version bump tree (cheat menu commit `64a89b0` plus the bump to
-1.2.0). It replaces the 1.1.1 package. `BUILD.json` records that version bump
-commit with `dirty: false`, because the package was built from a clean tree.
-The zip contains no `.nes` file, generated C, saves, state files, logs,
-`config.ini` or PDB. Its `README.md`, `LICENSE`, `recomplauncher.json`,
+tree that carries this record: the 1.2.0 version bump with the cheat menu
+(`64a89b0`, `03b6b64`) plus the Casual marker (`58b1958`). It replaces the
+1.1.1 package. `BUILD.json` records the commit of this record with
+`dirty: false`, because the package was built from a clean tree. The zip
+contains no `.nes` file, generated C, saves, state files, logs, `config.ini`
+or PDB. Its `README.md`, `LICENSE`, `recomplauncher.json`,
 `docs/VALIDATION.md` and the RecompAchievements, rcheevos and cJSON license
-files match the repository files. The package is built from this 2026-12-20
+files match the repository files. The package is built from this 2026-12-21
 validation record. The release executable reports version 1.2.0 when it
-connects to a fake launcher, and Test Mode with `local/route_b.txt` unlocks
-`arrive_at_camp` with no `PROBLEM` line. The built-in launcher window was not
-rechecked in this pass; the 1.0.1 launcher check is above.
+connects to a fake launcher, its binary contains the Casual marker choice
+strings, and Test Mode with `local/route_b.txt` unlocks `arrive_at_camp` with
+no `PROBLEM` line. The built-in launcher window was not rechecked in this
+pass; the 1.0.1 launcher check is above.
 
 ## Not verified
 
