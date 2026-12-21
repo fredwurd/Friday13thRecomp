@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 fredwurd
+Copyright (c) 2026 Friday13thRecomp contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+This license covers only the files written for this project (CMakeLists.txt,
+game.toml, cyc_seeds.txt, f13_host.c, f13_achievements.c, f13_achievements.h,
+f13_cheats.c, f13_cheats.h, f13_ram.h, achievements/, tests/,
+recomplauncher.json, tools/, docs and the README). It does not cover:
+
+- NESRecomp (nesrecomp/), which is under the PolyForm Noncommercial License
+  1.0.0. Release builds include NESRecomp, so a release as a whole may only be
+  used and shared noncommercially, on its terms.
+- recomp-ui (recomp-ui/), which is under the MIT License.
+- Recomp Achievements (rl-achievements/), which is under the Recomp
+  Achievements License 1.0, free for any game. Its bundled rcheevos and cJSON
+  parts are under the MIT License. Release packages copy their license files
+  into `licenses/`.
+- Friday the 13th (NES). Its code, graphics, sound and trademarks belong to
+  their rights holders. No game files are in this repository or its releases.
