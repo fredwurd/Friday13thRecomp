@@ -49,11 +49,22 @@ function Invoke-ReleaseBuild {
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
 }
 function Get-TitleState {
+    # A source zip has no .git folder. Skip the Git commit check there so a
+    # plain extracted source tree can still build and package.
+    if (-not (Test-Path -LiteralPath (Join-Path $root '.git'))) { return $null }
     $git = Get-Command git -ErrorAction SilentlyContinue
     if (-not $git) { return $null }
-    $head = (& $git.Source -C $root rev-parse HEAD 2>$null | Out-String).Trim()
-    $status = & $git.Source -C $root status --porcelain --untracked-files=no 2>$null
-    return @{ Commit = $head; Dirty = [bool]$status }
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $head = (& $git.Source -C $root rev-parse --verify HEAD 2>$null | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or -not $head) { return $null }
+        $status = & $git.Source -C $root status --porcelain --untracked-files=no 2>$null
+        if ($LASTEXITCODE -ne 0) { return $null }
+        return @{ Commit = $head; Dirty = [bool]$status }
+    } finally {
+        $ErrorActionPreference = $previous
+    }
 }
 function Test-BuildRecord($State) {
     if (-not $State) { return $true }
