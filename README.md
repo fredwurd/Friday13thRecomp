@@ -108,8 +108,11 @@ Test Mode writes the events and unlocks to the console and to
 
 ## Build from source
 
-You need Git, CMake 3.20+, Python 3.11+, MSYS2 UCRT64 (gcc, g++, ninja and
-SDL2) or Visual Studio 2022, and your own ROM.
+You need CMake 3.20+, Python 3.11+, MSYS2 UCRT64 (gcc, g++, ninja and
+SDL2) or Visual Studio 2022, and your own ROM. Git is not needed to build
+from an extracted source zip. `tools\package.ps1` skips the Git check when
+the project folder has no `.git`. You need Git only to clone the repository
+and its submodules.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.2.0
