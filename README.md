@@ -137,6 +137,15 @@ the base64 of your own ROM split in half (GitHub limits one secret to 48 KB).
 The ROM is not stored in the repository; the extracted file stays in the
 runner's temporary folder. The finished zip is a workflow artifact.
 
+To make the two secret values in PowerShell:
+
+```powershell
+$text = [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\Friday the 13th (USA).nes"))
+$half = [int]($text.Length / 2)
+$text.Substring(0, $half)   # F13_ROM_BASE64_1
+$text.Substring($half)      # F13_ROM_BASE64_2
+```
+
 ## Engine versions
 
 `tools/setup_engines.py` checks out these engine commits:

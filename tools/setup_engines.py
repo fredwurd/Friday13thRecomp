@@ -108,11 +108,15 @@ def ensure_engine(entry: dict) -> None:
     head = head_of(dest)
     if head != commit:
         fail(f"{relative} is at {head}, expected {commit}.")
-    if git("-C", str(dest), "status", "--porcelain", "--untracked-files=no"):
-        fail(f"{relative} has local changes. Restore or move them away, then run this script again.")
 
     if (dest / ".gitmodules").exists():
         git("-C", str(dest), "submodule", "update", "--init", "--recursive", "--quiet")
+
+    # Submodule folders are checked below, so ignore them in the top-level
+    # status. This lets a pin bump update nested checkouts instead of
+    # reporting them as local changes before submodule update runs.
+    if git("-C", str(dest), "status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all"):
+        fail(f"{relative} has local changes. Restore or move them away, then run this script again.")
 
     for nested_path, nested_commit in entry["nested"].items():
         nested = dest / nested_path
@@ -121,6 +125,8 @@ def ensure_engine(entry: dict) -> None:
         got = head_of(nested)
         if got != nested_commit:
             fail(f"{relative}/{nested_path} is at {got}, expected {nested_commit}.")
+        if git("-C", str(nested), "status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all"):
+            fail(f"{relative}/{nested_path} has local changes. Restore or move them away, then run this script again.")
 
     print(f"{relative}: OK at {commit}")
     for nested_path, nested_commit in entry["nested"].items():
