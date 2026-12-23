@@ -106,7 +106,8 @@ Copy-FirstLicense @((Join-Path $src 'libiconv/COPYING.LIB'), (Join-Path $src 'li
 Copy-FirstLicense @((Join-Path $src 'gcc/COPYING.RUNTIME'), (Join-Path $src 'libgcc/COPYING.RUNTIME')) (Join-Path $gccLibs 'COPYING.RUNTIME')
 Copy-FirstLicense @((Join-Path $src 'gcc/COPYING3'), (Join-Path $src 'libgcc/COPYING3')) (Join-Path $gccLibs 'COPYING3')
 Copy-FirstLicense @((Join-Path $src 'libwinpthread/COPYING'), (Join-Path $src 'winpthreads/COPYING')) (Join-Path $licRoot 'libwinpthread/COPYING')
-Copy-FirstLicense @((Join-Path $src 'SDL2/LICENSE.txt')) (Join-Path $licRoot 'SDL2/LICENSE.txt')
+Copy-FirstLicense @((Join-Path $src 'SDL2/LICENSE.txt'), (Join-Path $src 'sdl2-compat/LICENSE.txt'),
+                   (Join-Path $src 'SDL3/LICENSE.txt'), (Join-Path $src 'sdl3/LICENSE.txt')) (Join-Path $licRoot 'SDL2/LICENSE.txt')
 @"
 GNU runtime libraries bundled with this program (MinGW-w64 / GCC):
   libgcc_s_seh-1.dll, libstdc++-6.dll, libwinpthread-1.dll
