@@ -109,10 +109,17 @@ Test Mode writes the events and unlocks to the console and to
 ## Build from source
 
 You need CMake 3.20+, Python 3.11+, MSYS2 UCRT64 (gcc, g++, ninja and
-SDL2) or Visual Studio 2022, and your own ROM. Git is not needed to build
-from an extracted source zip. `tools\package.ps1` skips the Git check when
-the project folder has no `.git`. You need Git only to clone the repository
-and its submodules.
+SDL2) or Visual Studio 2022, and your own ROM. `tools\package.ps1` does not
+need Git when the project folder has no `.git`; it skips the Git commit
+check there. You need Git and network access once to fetch the engine
+repositories:
+
+```powershell
+python tools\setup_engines.py
+```
+
+The script checks out the exact commits in [Engine versions](#engine-versions),
+including the nested NESRecomp repositories.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\path\Friday the 13th (USA).nes" -Version 1.2.0
@@ -122,6 +129,45 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1 -Rom "C:\p
 writes `release\Friday13thRecomp-v1.2.0-Windows-x64.zip` with no ROM inside.
 Add `-DF13_HEADLESS=ON` to the CMake arguments for the headless test host.
 Generated code stays in the build folder and is never committed.
+
+GitHub Actions runs the same two commands in the **Build release ZIP**
+workflow (`.github/workflows/build-release.yml`). Start it by hand on `main`.
+It needs the repository secret `F13_ROM_BASE64`: the base64 of your own ROM.
+The ROM is not stored in the repository; the extracted file stays in the
+runner's temporary folder. The finished zip is a workflow artifact.
+
+## Engine versions
+
+`tools/setup_engines.py` checks out these engine commits:
+
+- `nesrecomp/` - [NESRecomp](https://github.com/mstan/nesrecomp) at
+  `f05a10a2064801fc685d746ca267b7dea5db6591`
+- `recomp-ui/` - [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)
+  at `6b3e908b713008bcc28b50940aa6af585eab6fdf`
+- `rl-achievements/` - [Recomp Achievements](https://github.com/elripalda/RecompAchievements)
+  at `3b95f14d195a56e24cc12608d52b408398bd561a`
+
+NESRecomp uses these nested commits:
+
+- `lib/recomp-net` - RetroPortingToolKit/recomp-net at
+  `1982ad0a085c9373d738f7e5d756e1ff2197f00c`
+- `lib/retcomm-rbengine` - RetroPortingToolKit/rbengine at
+  `2a03e73693acee0fb78076ea058642c931bef12e`
+- `external/shared-cores/recomp-audio-core` - mstan/recomp-audio-core at
+  `71ad70dcb2f142cc9f387c445d5fcfe67cc6826f`
+- `external/shared-cores/recomp-diagnostics-core` -
+  mstan/recomp-diagnostics-core at
+  `d725451ed713ed3005b2c7b7682855a0f0820748`
+- `external/shared-cores/recomp-input-core` - mstan/recomp-input-core at
+  `9eb46f920365d14f544c28b653cfe07e21687670`
+- `external/shared-cores/recomp-mod-core` - mstan/recomp-mod-core at
+  `7bf874d692243bba04edba9c277bb6b28153a5d8`
+- `external/shared-cores/recomp-persistence-core` -
+  mstan/recomp-persistence-core at
+  `860aee5313b36cba444de04007c09200ed79274a`
+- `external/shared-cores/recomp-presentation-core` -
+  mstan/recomp-presentation-core at
+  `3a2126baead8d294d42894127c295e5ba15e7895`
 
 ## Files
 
@@ -145,11 +191,15 @@ Generated code stays in the build folder and is never committed.
   Casual marker.
 - `recomplauncher.json` - how RecompLauncher installs, sets up and starts the
   game, and the display settings it shows.
-- `tools/verify_rom.py`, `tools/package.ps1` - ROM check and release packaging.
+- `tools/setup_engines.py`, `tools/verify_rom.py`, `tools/package.ps1` -
+  engine checkout, ROM check and release packaging.
+- `.github/workflows/build-release.yml` - manual GitHub Actions workflow that
+  builds the release zip.
 - `docs/VALIDATION.md` - what was tested and what was not.
 - `.recomp.json` - project metadata for recomp.fyi.
 - `nesrecomp/`, `recomp-ui/`, `rl-achievements/` - engine, launcher UI and
-  Recomp Achievements SDK, as git submodules.
+  Recomp Achievements SDK at the commits in
+  [Engine versions](#engine-versions).
 
 ## Credits
 
