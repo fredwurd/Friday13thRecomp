@@ -132,7 +132,8 @@ Generated code stays in the build folder and is never committed.
 
 GitHub Actions runs the same two commands in the **Build release ZIP**
 workflow (`.github/workflows/build-release.yml`). Start it by hand on `main`.
-It needs the repository secret `F13_ROM_BASE64`: the base64 of your own ROM.
+It needs two repository secrets, `F13_ROM_BASE64_1` and `F13_ROM_BASE64_2`:
+the base64 of your own ROM split in half (GitHub limits one secret to 48 KB).
 The ROM is not stored in the repository; the extracted file stays in the
 runner's temporary folder. The finished zip is a workflow artifact.
 

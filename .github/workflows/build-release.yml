@@ -52,20 +52,22 @@ jobs:
         shell: pwsh
         run: python tools/setup_engines.py
 
-      - name: Extract the ROM from the repository secret
+      - name: Extract the ROM from the repository secrets
         shell: pwsh
         env:
-          F13_ROM_BASE64: ${{ secrets.F13_ROM_BASE64 }}
+          F13_ROM_BASE64_1: ${{ secrets.F13_ROM_BASE64_1 }}
+          F13_ROM_BASE64_2: ${{ secrets.F13_ROM_BASE64_2 }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:F13_ROM_BASE64)) {
-            throw 'Repository secret F13_ROM_BASE64 is not set. Set it to the base64 of your own Friday the 13th (USA).nes (65,552 bytes).'
+          if ([string]::IsNullOrWhiteSpace($env:F13_ROM_BASE64_1) -or [string]::IsNullOrWhiteSpace($env:F13_ROM_BASE64_2)) {
+            throw 'Repository secrets F13_ROM_BASE64_1 and F13_ROM_BASE64_2 are not set. Set each to half of the base64 text of your own Friday the 13th (USA).nes (65,552 bytes).'
           }
           $romDir = Join-Path $env:RUNNER_TEMP 'f13-rom'
           New-Item -ItemType Directory -Path $romDir -Force | Out-Null
           $rom = Join-Path $romDir 'Friday the 13th (USA).nes'
-          [IO.File]::WriteAllBytes($rom, [Convert]::FromBase64String($env:F13_ROM_BASE64))
+          $text = $env:F13_ROM_BASE64_1 + $env:F13_ROM_BASE64_2
+          [IO.File]::WriteAllBytes($rom, [Convert]::FromBase64String($text))
           python tools/verify_rom.py $rom
-          if ($LASTEXITCODE -ne 0) { throw 'The ROM in F13_ROM_BASE64 is not the supported ROM.' }
+          if ($LASTEXITCODE -ne 0) { throw 'The ROM in F13_ROM_BASE64_1 and F13_ROM_BASE64_2 is not the supported ROM.' }
           "F13_ROM=$rom" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Build the release ZIP
